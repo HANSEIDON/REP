@@ -31,6 +31,7 @@
   flex-shrink: 0;
   position: relative;
   z-index: 40;
+  touch-action: none;
 }
 
 /* keep-alive: inactive tab stays mounted but fully hidden (display none,
