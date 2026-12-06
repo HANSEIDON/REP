@@ -200,8 +200,6 @@ export default function WorkoutLog() {
     setActiveEx(opening ? id : null)
     if (opening) {
       ensureRest(id)
-      // switching to a different exercise clears the previous rest timer
-      if (activeEx != null) transition(IDLE_STATE)
     }
   }
 
@@ -490,8 +488,6 @@ export default function WorkoutLog() {
       const w = await ensureWorkout(ids)
       setExIds(ids)
       setActiveEx(exId)
-      // adding a new exercise opens its card — clear any running rest timer
-      transition(IDLE_STATE)
       ensureRest(exId)
       if (!setsByEx[exId] || setsByEx[exId].length === 0) {
         const pref = await prefillRows(exId, w.id)
