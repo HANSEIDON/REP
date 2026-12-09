@@ -63,18 +63,21 @@ export default function ExerciseDetail() {
 function DetailBody({ ex, list, onLog }: { ex: Exercise; list: Exercise[]; onLog: () => void }) {
   const [fav, setFav] = useState(false)
   const [showEnd, setShowEnd] = useState(false)
+  const [paused, setPaused] = useState(false)
+  const [imgErr, setImgErr] = useState(false)
+  const hasMotion = Boolean(ex.images.end)
 
   useEffect(() => {
     isFavorite(ex.id).then(setFav)
   }, [ex.id])
 
-  // start/end 프레임 교차 (reduced-motion이면 첫 프레임 고정)
+  // start/end 프레임 교차 (reduced-motion이거나 수동 일시정지 시 자동 교차 중지 — 탭으로 수동 전환 가능)
   useEffect(() => {
-    if (!ex.images.end) return
+    if (!hasMotion || paused) return
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const t = window.setInterval(() => setShowEnd((v) => !v), 1250)
     return () => window.clearInterval(t)
-  }, [ex.images.end, ex.id])
+  }, [hasMotion, paused, ex.id])
 
   const primary = ex.muscles.primary.map((m) => MUSCLE_KO[m] ?? m)
   const secondary = ex.muscles.secondary.map((m) => MUSCLE_KO[m] ?? m)
@@ -83,13 +86,24 @@ function DetailBody({ ex, list, onLog }: { ex: Exercise; list: Exercise[]; onLog
 
   return (
     <>
-      <div className="ed-media">
+      <div
+        className={`ed-media${hasMotion ? ' ed-media--interactive' : ''}`}
+        onClick={
+          hasMotion
+            ? () => {
+                setPaused(true)
+                setShowEnd((v) => !v)
+              }
+            : undefined
+        }
+      >
         <img
           className="ed-media__img"
           src={exerciseThumb(ex)}
           alt={ex.nameKo}
           width={320}
           height={240}
+          onError={() => setImgErr(true)}
         />
         {ex.images.end && (
           <img
@@ -98,14 +112,47 @@ function DetailBody({ ex, list, onLog }: { ex: Exercise; list: Exercise[]; onLog
             alt=""
             width={320}
             height={240}
+            onError={() => setImgErr(true)}
           />
+        )}
+        {imgErr && (
+          <div className="ed-media__err">
+            <span>사진을 불러올 수 없습니다</span>
+            <small>오프라인 상태라면 온라인에서 한 번 열면 저장됩니다</small>
+          </div>
+        )}
+        {hasMotion && !imgErr && (
+          <div className="ed-media__hud" onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              className="ed-media__pill"
+              onClick={() => {
+                setPaused(true)
+                setShowEnd((v) => !v)
+              }}
+            >
+              {showEnd ? '끝 자세' : '시작 자세'} · 탭 전환
+            </button>
+            {paused && (
+              <button
+                type="button"
+                className="ed-media__pill"
+                onClick={() => setPaused(false)}
+              >
+                자동 재생
+              </button>
+            )}
+          </div>
         )}
         <button
           type="button"
           className={`ed-fav ${fav ? 'is-on' : ''}`}
           aria-pressed={fav}
           aria-label={fav ? '즐겨찾기 해제' : '즐겨찾기 추가'}
-          onClick={() => toggleFavorite(ex.id).then(setFav)}
+          onClick={(e) => {
+            e.stopPropagation()
+            void toggleFavorite(ex.id).then(setFav)
+          }}
         >
           {fav ? '★' : '☆'}
         </button>
