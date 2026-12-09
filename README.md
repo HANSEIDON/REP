@@ -4,8 +4,9 @@ A personal, offline-first strength training tracker built as an installable Prog
 
 **Live App:** [https://rep.haki0615.workers.dev](https://rep.haki0615.workers.dev)
 
-> **Project Goal**  
-> Built by leveraging **Qwen3.8-27B** alongside specialized **Skills** and targeted fine-tuning (state architecture, offline caching, mobile UX, and edge-case verification) to deliver a clean, production-grade product with zero server dependencies.
+> **Project Versions & Goal**  
+> - **`v1.0-local` ([`v1-local` branch](../../tree/v1-local) / [`v1.0-local` tag](../../releases/tag/v1.0-local))**: Baseline offline PWA built locally using **Qwen3.8-27B** alongside specialized **Skills** and targeted fine-tuning.  
+> - **`v2.0` (`main` branch)**: Upgraded with larger models — adding a BMI/goal-based routine planner, initial weight/rep/rest recommendations, superset pairing, scored exercise substitutes, and expanded Korean gym machine aliases/filters.
 
 ---
 
@@ -41,7 +42,9 @@ A personal, offline-first strength training tracker built as an installable Prog
 
 - **100% Offline PWA**: Workbox Service Worker precaches the app shell and exercise master dataset (`exercises.json`), with on-demand `CacheFirst` caching for exercise illustrations.
 - **Local-First Storage (IndexedDB)**: Workouts, sets, routines, favorites, rest timers, and preferences are persisted locally via `idb` — no account or backend required.
-- **Routines & Smart Prefill**: Create, edit, reorder (drag & drop), and swipe-to-delete routines. Automatically prefills set counts, weights (`kg`/`lb`), reps, and per-exercise rest durations from your most recent session.
+- **BMI & Goal Routine Planner**: Enter height, weight (auto BMI calculation), goal (`hypertrophy`, `strength`, `fat_loss`, `beginner`), days/week (`2–6`), and equipment environment (`gym`, `home`, `bodyweight`) to generate balanced multi-day routines offline.
+- **Supersets & Smart Targets**: Pair exercises into supersets (no rest between paired exercises; timer starts after the pair completes) and get weight, rep, and rest-time recommendations tailored to your profile when starting new exercises.
+- **Improved Substitutes & Gym Search**: Scored substitute engine matching movement pattern, compound/isolation category, muscle overlap, and equipment diversity, plus Korean gym machine filters (`머신`, `프리웨이트`, `케이블`, `맨몸`).
 - **Rest Timer & Global RestBar**: `endTime`-based timer that stays accurate across backgrounding, paired with a persistent bottom `RestBar` across tabs.
 - **Exercise Library & Muscle Map**: Bilingual search (Korean/English), equipment and muscle-group filters, substitute exercise suggestions, and interactive SVG muscle highlighting via `@emmorts/body-muscles`.
 - **JSON Backup & Restore**: Export and restore your entire workout database as a single JSON file.

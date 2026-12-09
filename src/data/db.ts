@@ -14,6 +14,8 @@ export interface Workout {
   routineName?: string
   /** 운동별 메모 (exerciseId → text) */
   exNotes?: Record<string, string>
+  /** 슈퍼세트 그룹 (exerciseId → 'A' | 'B' ...) */
+  supersetGroups?: Record<string, string>
 }
 
 export interface WorkoutSet {
@@ -63,12 +65,37 @@ export interface Routine {
   name: string
   order: number
   exerciseIds: string[]
+  /** 슈퍼세트 그룹 (exerciseId → 'A' | 'B' ...) */
+  supersetGroups?: Record<string, string>
+}
+
+export type FitnessGoal = 'hypertrophy' | 'strength' | 'fat_loss' | 'beginner'
+export type ExperienceLevel = 'beginner' | 'intermediate' | 'advanced'
+export type GymEnvironment = 'gym' | 'home' | 'bodyweight'
+
+export interface UserProfile {
+  heightCm: number
+  weightKg: number
+  goal: FitnessGoal
+  daysPerWeek: 2 | 3 | 4 | 5 | 6
+  level: ExperienceLevel
+  environment: GymEnvironment
+}
+
+export const DEFAULT_PROFILE: UserProfile = {
+  heightCm: 175,
+  weightKg: 72,
+  goal: 'hypertrophy',
+  daysPerWeek: 3,
+  level: 'beginner',
+  environment: 'gym',
 }
 
 const DB_NAME = 'rep'
 const DB_VERSION = 1
 const GLOBAL_KEY = 'global'
 const APP_KEY = 'app'
+const PROFILE_KEY = 'profile'
 
 export const DEFAULT_REST_SECONDS = 60
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -273,6 +300,11 @@ export async function getRestSeconds(exerciseId?: string): Promise<number> {
   return g ? g.seconds : DEFAULT_REST_SECONDS
 }
 
+export async function hasCustomRestSeconds(exerciseId: string): Promise<boolean> {
+  const db = await getDB()
+  return (await db.get('restSettings', exerciseId)) != null
+}
+
 export async function setRestSeconds(
   exerciseId: string | undefined,
   seconds: number,
@@ -299,6 +331,28 @@ export async function updateSettings(patch: Partial<AppSettings>): Promise<AppSe
   return next
 }
 
+export async function getProfile(): Promise<UserProfile> {
+  const db = await getDB()
+  const row = (await db.get('settings', PROFILE_KEY)) as
+    | (UserProfile & { key: string })
+    | undefined
+  if (!row) return { ...DEFAULT_PROFILE }
+  return {
+    heightCm: row.heightCm ?? DEFAULT_PROFILE.heightCm,
+    weightKg: row.weightKg ?? DEFAULT_PROFILE.weightKg,
+    goal: row.goal ?? DEFAULT_PROFILE.goal,
+    daysPerWeek: row.daysPerWeek ?? DEFAULT_PROFILE.daysPerWeek,
+    level: row.level ?? DEFAULT_PROFILE.level,
+    environment: row.environment ?? DEFAULT_PROFILE.environment,
+  }
+}
+
+export async function saveProfile(profile: UserProfile): Promise<UserProfile> {
+  const db = await getDB()
+  await db.put('settings', { key: PROFILE_KEY, ...profile })
+  return { ...profile }
+}
+
 /* ---------------- timerState ---------------- */
 
 /* 워크아웃별 타이머 상태 — 세션마다 독립적으로 복구됨 */
@@ -319,9 +373,19 @@ export async function saveTimerState(workoutId: number, state: TimerState): Prom
 
 /* ---------------- routines ---------------- */
 
-export async function addRoutine(name: string, exerciseIds: string[]): Promise<Routine> {
+export async function addRoutine(
+  name: string,
+  exerciseIds: string[],
+  supersetGroups?: Record<string, string>,
+): Promise<Routine> {
   const db = await getDB()
-  const base = { name: name.trim(), exerciseIds: [...exerciseIds] }
+  const base = {
+    name: name.trim(),
+    exerciseIds: [...exerciseIds],
+    ...(supersetGroups && Object.keys(supersetGroups).length > 0
+      ? { supersetGroups: { ...supersetGroups } }
+      : {}),
+  }
   const id = (await db.add('routines', base)) as number
   const full: Routine = { id, ...base, order: id }
   await db.put('routines', full)

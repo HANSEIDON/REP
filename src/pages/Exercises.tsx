@@ -4,29 +4,29 @@ import { useExercises } from '../data/useExercises'
 import {
   searchExercises,
   filterByMuscle,
-  filterByType,
+  filterByEquipGroup,
   exerciseThumb,
   type Exercise,
-  type ExerciseType,
+  type EquipGroup,
 } from '../data/exerciseRepo'
-import { MUSCLE_KO, MUSCLE_ORDER, TYPE_FILTERS } from '../data/labels'
+import { MUSCLE_KO, MUSCLE_ORDER, EQUIP_GROUP_FILTERS } from '../data/labels'
 import './exercises.css'
 
 export default function Exercises() {
   const state = useExercises()
   const [query, setQuery] = useState('')
   const [muscle, setMuscle] = useState<string | null>(null)
-  const [type, setType] = useState<ExerciseType>('all')
+  const [equipGroup, setEquipGroup] = useState<EquipGroup>('all')
 
   const list = state.status === 'ready' ? state.list : null
 
   const results = useMemo(() => {
     if (!list) return null
-    let r = filterByType(list, type)
+    let r = filterByEquipGroup(list, equipGroup)
     r = searchExercises(r, query)
     if (muscle) r = filterByMuscle(r, muscle)
     return r
-  }, [list, type, query, muscle])
+  }, [list, equipGroup, query, muscle])
 
   const toggleMuscle = (m: string) => setMuscle((cur) => (cur === m ? null : m))
 
@@ -46,16 +46,16 @@ export default function Exercises() {
         aria-label="운동 검색"
       />
 
-      {/* 유형 필터 — 전체/기구/맨몸 세그먼트 (iOS: 3분할, 동시 탭 1회) */}
+      {/* 기구/유형 필터 */}
       <div className="type-chips" role="radiogroup" aria-label="운동 유형 필터">
-        {TYPE_FILTERS.map((t) => (
+        {EQUIP_GROUP_FILTERS.map((t) => (
           <button
             key={t.value}
             type="button"
             role="radio"
-            aria-checked={type === t.value}
-            className={`chip type-chips__chip ${type === t.value ? 'chip--on' : ''}`}
-            onClick={() => setType(t.value)}
+            aria-checked={equipGroup === t.value}
+            className={`chip type-chips__chip ${equipGroup === t.value ? 'chip--on' : ''}`}
+            onClick={() => setEquipGroup(t.value)}
           >
             {t.label}
           </button>
@@ -87,7 +87,7 @@ export default function Exercises() {
         <>
           <p className="ex-count">
             {results.length}개 운동
-            {type !== 'all' ? ` · ${TYPE_FILTERS.find((t) => t.value === type)!.label}` : ''}
+            {equipGroup !== 'all' ? ` · ${EQUIP_GROUP_FILTERS.find((t) => t.value === equipGroup)!.label}` : ''}
             {muscle ? ` · ${MUSCLE_KO[muscle] ?? muscle}` : ''}
           </p>
           <ol className="ex-list">
@@ -97,7 +97,7 @@ export default function Exercises() {
           </ol>
           {results.length === 0 && (
             <p className="state-msg">
-              {query || muscle || type !== 'all'
+              {query || muscle || equipGroup !== 'all'
                 ? '해당 조건에 맞는 운동이 없습니다. 필터를 해제해 보세요.'
                 : '검색 결과가 없습니다.'}
             </p>

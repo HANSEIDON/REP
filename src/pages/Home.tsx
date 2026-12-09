@@ -182,9 +182,14 @@ export default function Home() {
         </section>
       )}
 
-      <Link to="/log" className="cta home__cta">
-        루틴 만들기
-      </Link>
+      <div className="home__ctas">
+        <Link to="/log" className="cta home__cta">
+          루틴 만들기
+        </Link>
+        <Link to="/planner" className="home__planner-btn">
+          목표 · BMI 맞춤 루틴 추천
+        </Link>
+      </div>
 
       <section className="section">
         <p className="section__title">이번 주</p>

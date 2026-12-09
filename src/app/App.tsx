@@ -7,6 +7,7 @@ import History from '../pages/History'
 import Settings from '../pages/Settings'
 import ExerciseDetail from '../pages/ExerciseDetail'
 import WorkoutLog from '../pages/WorkoutLog'
+import RoutinePlanner from '../pages/RoutinePlanner'
 import RestBar from './RestBar'
 import { ErrorBoundary } from './ErrorBoundary'
 
@@ -60,6 +61,7 @@ export default function App() {
         </Route>
         {/* full-screen modes (outside tab bar) */}
         <Route path="exercise/:id" element={<ExerciseDetail />} />
+        <Route path="planner" element={<RoutinePlanner />} />
         {/* 알 수 없는 URL은 홈으로 */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

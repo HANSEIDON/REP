@@ -138,3 +138,23 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+
+.home__ctas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.home__planner-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border-radius: var(--r-m);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--fg);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}

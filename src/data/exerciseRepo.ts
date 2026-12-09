@@ -128,6 +128,20 @@ export function filterByEquipment(list: Exercise[], equip: string): Exercise[] {
 /** 운동 유형: 전체 / 기구 운동 / 맨몸 운동 */
 export type ExerciseType = 'all' | 'equipment' | 'bodyweight'
 
+/** 세부 기구 필터 */
+export type EquipGroup = 'all' | 'machine' | 'free' | 'cable' | 'bodyweight'
+
+const MACHINE_EQUIPS = new Set(['machine', 'smith-machine', 'cardio-machine'])
+const FREE_EQUIPS = new Set(['barbell', 'dumbbell', 'ez-bar', 'kettlebell', 'trap-bar', 'plate', 'landmine'])
+
+export function filterByEquipGroup(list: Exercise[], group: EquipGroup): Exercise[] {
+  if (group === 'all') return list
+  if (group === 'bodyweight') return list.filter((ex) => ex.equipment.length === 0)
+  if (group === 'machine') return list.filter((ex) => ex.equipment.some((e) => MACHINE_EQUIPS.has(e)))
+  if (group === 'cable') return list.filter((ex) => ex.equipment.includes('cable'))
+  return list.filter((ex) => ex.equipment.some((e) => FREE_EQUIPS.has(e)))
+}
+
 /**
  * 유형 필터. 분류 기준: equipment 배열이 비어 있으면 맨몸, 비어 있지 않으면 기구 운동.
  * (데이터셋에서 equipmentLabel "Bodyweight" 122개와 정확히 일치)
@@ -142,22 +156,55 @@ export function getExercise(list: Exercise[], id: string): Exercise | undefined 
 }
 
 /**
- * 대체 운동: 같은 부위 타깃 운동을 우선으로 묶는다.
- * 1) 운동의 메인(첫 번째) 주근육을 공유하는 운동을 먼저 배치.
- * 2) 메인 근육 후보가 부족하면, 나머지 주근육을 1개 이상 공유하는 운동으로 채운다.
- * 동일 티어 내 정렬: 공유 근육 수 내림차순 → 이름(한국어) 오름차순 (결정적).
- * 자기 자신은 항상 제외한다.
+ * 대체 운동: 역학적 패턴·분류·근육 일치도·기구 다양성을 종합 점수화해 추천.
+ * 1) 근력 운동(compound/isolation) 대체 시 스트레칭/모빌리티 제외
+ * 2) 같은 movementPattern(+100), 같은 category(+30), 주근육 일치(+25/개, 첫 근육+20), 보조근육(+5/개), 단측/양측(+8)
+ * 3) 상위 limit개 선택 시 동일 주력 기구만 쏠리지 않도록 최대 2개까지 다양성 우선 배분 후 부족분 채움
  */
 export function substitutesFor(list: Exercise[], ex: Exercise, limit = 6): Exercise[] {
   const primary = ex.muscles.primary
+  if (primary.length === 0) return []
+  const secondary = ex.muscles.secondary ?? []
   const main = primary[0]
-  const sharedCount = (s: Exercise) => primary.filter((m) => s.muscles.primary.includes(m)).length
-  const tier = (s: Exercise) => (main && s.muscles.primary.includes(main) ? 0 : 1)
-  return list
-    .filter((s) => s.id !== ex.id && sharedCount(s) > 0)
-    .sort(
-      (a, b) =>
-        tier(a) - tier(b) || sharedCount(b) - sharedCount(a) || a.nameKo.localeCompare(b.nameKo, 'ko'),
-    )
-    .slice(0, limit)
+  const isStrength = ex.category === 'compound' || ex.category === 'isolation'
+
+  const scored = list
+    .filter((s) => {
+      if (s.id === ex.id) return false
+      if (isStrength && (s.category === 'stretch' || s.category === 'mobility')) return false
+      return primary.some((m) => s.muscles.primary.includes(m))
+    })
+    .map((s) => {
+      const sharedPrimary = primary.filter((m) => s.muscles.primary.includes(m)).length
+      const sharedSecondary = secondary.filter((m) => (s.muscles.secondary ?? []).includes(m)).length
+      let score = sharedPrimary * 25 + sharedSecondary * 5
+      if (main && s.muscles.primary.includes(main)) score += 20
+      if (s.movementPattern === ex.movementPattern) score += 100
+      if (s.category === ex.category) score += 30
+      if (s.unilateral === ex.unilateral) score += 8
+      return { s, score }
+    })
+    .sort((a, b) => b.score - a.score || a.s.nameKo.localeCompare(b.s.nameKo, 'ko'))
+
+  if (limit <= 2) return scored.slice(0, limit).map((x) => x.s)
+
+  const picked: Exercise[] = []
+  const usedIds = new Set<string>()
+  const equipCounts = new Map<string, number>()
+
+  for (const { s } of scored) {
+    if (picked.length >= limit) break
+    const eqKey = s.equipment[0] ?? 'bodyweight'
+    const c = equipCounts.get(eqKey) ?? 0
+    if (c < 2) {
+      picked.push(s)
+      usedIds.add(s.id)
+      equipCounts.set(eqKey, c + 1)
+    }
+  }
+  for (const { s } of scored) {
+    if (picked.length >= limit) break
+    if (!usedIds.has(s.id)) picked.push(s)
+  }
+  return picked
 }

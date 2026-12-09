@@ -6,7 +6,9 @@ import {
   addWorkout,
   getInProgressWorkout,
   DEFAULT_REST_SECONDS,
+  getProfile,
   getRestSeconds,
+  hasCustomRestSeconds,
   setRestSeconds,
   getSettings,
   getTimerState,
@@ -25,6 +27,7 @@ import {
   nextRoutineName,
 } from '../data/db'
 import { exerciseThumb, filterByMuscle, getExercise, searchExercises, substitutesFor } from '../data/exerciseRepo'
+import { recommendedRestSeconds, recommendedTarget } from '../data/routinePlanner'
 import { MUSCLE_KO, MUSCLE_ORDER } from '../data/labels'
 import { IDLE_STATE, adjust, format, pause, remaining, resume, start, status } from '../timer/timer'
 import type { Routine, TimerState, Workout } from '../data/db'
@@ -158,6 +161,7 @@ export default function WorkoutLog() {
   const [savedFlash, setSavedFlash] = useState(false)
   const [restByEx, setRestByEx] = useState<Record<string, number>>({})
   const [restDraft, setRestDraft] = useState<Record<string, string>>({})
+  const [supersetGroups, setSupersetGroups] = useState<Record<string, string>>({})
   const [delOpen, setDelOpen] = useState(false)
   const cardRefs = useRef<Record<string, HTMLElement | null>>({})
   const beepedRef = useRef<number | null>(null)
@@ -190,9 +194,18 @@ export default function WorkoutLog() {
 
   function ensureRest(id: string) {
     if (restByEx[id] != null) return
-    void getRestSeconds(id).then((n) =>
+    void (async () => {
+      const custom = await hasCustomRestSeconds(id)
+      if (custom) {
+        const n = await getRestSeconds(id)
+        setRestByEx((m) => (m[id] != null ? m : { ...m, [id]: n }))
+        return
+      }
+      const ex = getExercise(list, id)
+      const prof = await getProfile()
+      const n = ex ? recommendedRestSeconds(ex, prof.goal) : DEFAULT_REST_SECONDS
       setRestByEx((m) => (m[id] != null ? m : { ...m, [id]: n }))
-    )
+    })()
   }
 
   function openCard(id: string) {
@@ -297,6 +310,7 @@ export default function WorkoutLog() {
       exerciseIds: ids,
       routineName: r?.name,
       exNotes: notesByEx,
+      ...(Object.keys(supersetGroups).length > 0 ? { supersetGroups } : {}),
     })
     setWorkout(w)
     return w
@@ -326,7 +340,20 @@ export default function WorkoutLog() {
         doneAt: null,
       }))
     }
-    return []
+    const ex = getExercise(list, exId)
+    if (!ex) return []
+    const prof = await getProfile()
+    const target = recommendedTarget(ex, prof)
+    return Array.from({ length: target.sets }, (_, i) => ({
+      id: 0,
+      workoutId: 0,
+      exerciseId: exId,
+      order: i + 1,
+      weightKg: target.weightKg,
+      reps: target.reps,
+      done: false,
+      doneAt: null,
+    }))
   }
 
   // ?routine=ID 로 들어온 루틴 로드 — 기존 세션에 없는 운동만 추가하고 첫 운동 세트만 prefill (selectExercise 재사용 안 함)
@@ -366,6 +393,7 @@ export default function WorkoutLog() {
           }
           setSetsByEx(byEx)
           setNotesByEx(inProg.exNotes ?? {})
+          setSupersetGroups(inProg.supersetGroups ?? r.supersetGroups ?? {})
           const active =
             inProg.exerciseIds.find((id) => (byEx[id] ?? []).some((s) => !s.done)) ?? inProg.exerciseIds[0] ?? null
           if (active) {
@@ -383,6 +411,7 @@ export default function WorkoutLog() {
     setSetsByEx({})
     setNotesByEx({})
     setRestDraft({})
+    setSupersetGroups(r.supersetGroups ?? {})
     const ids = [...r.exerciseIds]
     setExIds(ids)
     if (ids.length === 0) {
@@ -402,6 +431,9 @@ export default function WorkoutLog() {
       exerciseIds: ids,
       routineName: r.name,
       exNotes: {},
+      ...(r.supersetGroups && Object.keys(r.supersetGroups).length > 0
+        ? { supersetGroups: r.supersetGroups }
+        : {}),
     })
     setWorkout(w)
     for (const exId of ids) {
@@ -441,7 +473,7 @@ export default function WorkoutLog() {
     const name = saveName.trim()
     if (!name) return
     if (routine) {
-      const r = { ...routine, name, exerciseIds: [...exIds] }
+      const r = { ...routine, name, exerciseIds: [...exIds], supersetGroups }
       await updateRoutine(r)
       setRoutine(r)
     } else {
@@ -449,11 +481,16 @@ export default function WorkoutLog() {
       const dup = rs.find((x) => x.name.trim() === name.trim())
       if (dup) {
         // 같은 이름의 기존 루틴이 있으면 새로 만들지 않고 해당 루틴을 갱신한다 (제목 수정 버그 방지)
-        const r = { ...dup, name, exerciseIds: exIds.length > 0 ? [...exIds] : dup.exerciseIds }
+        const r = {
+          ...dup,
+          name,
+          exerciseIds: exIds.length > 0 ? [...exIds] : dup.exerciseIds,
+          supersetGroups,
+        }
         await updateRoutine(r)
         setRoutine(r)
       } else {
-        const r = await addRoutine(name, [...exIds])
+        const r = await addRoutine(name, [...exIds], supersetGroups)
         setRoutine(r)
       }
     }
@@ -543,6 +580,7 @@ export default function WorkoutLog() {
           byEx[exId] = d.sets.filter((s) => s.exerciseId === exId)
         }
         setSetsByEx((m) => ({ ...m, ...byEx }))
+        setSupersetGroups(w.supersetGroups ?? {})
         if (w.routineName) {
           void listRoutines().then((rs) => {
             const r = rs.find((x) => x.name === w.routineName)
@@ -602,14 +640,52 @@ export default function WorkoutLog() {
     setSetsByEx((m) => ({ ...m, [exId]: rowsOf(exId).map((r) => (r.id === row.id ? next : r)) }))
     if (next.done) {
       void setRecent(exId, t)
+      const group = supersetGroups[exId]
+      if (group) {
+        const partnerId = exIds.find(
+          (pid) =>
+            pid !== exId &&
+            supersetGroups[pid] === group &&
+            rowsOf(pid).some((s) => !s.done && s.order <= row.order),
+        )
+        if (partnerId) {
+          setActiveEx(partnerId)
+          ensureRest(partnerId)
+          return
+        }
+      }
       const rows = rowsOf(exId)
       const isLast = row.order === rows.length
       if (!isLast) {
-        const rest = await getRestSeconds(exId)
+        const rest = restByEx[exId] ?? (await getRestSeconds(exId))
         transition(start(rest, t))
       }
     } else {
       transition(IDLE_STATE)
+    }
+  }
+
+  function toggleSupersetPair(id: string) {
+    const next = { ...supersetGroups }
+    if (next[id]) {
+      const g = next[id]
+      delete next[id]
+      const remaining = Object.keys(next).filter((k) => next[k] === g)
+      if (remaining.length === 1) delete next[remaining[0]]
+    } else {
+      const idx = exIds.indexOf(id)
+      const partnerId = exIds[idx + 1] ?? exIds[idx - 1]
+      if (!partnerId) return
+      const usedLetters = new Set(Object.values(next))
+      const letter = ['A', 'B', 'C', 'D', 'E'].find((l) => !usedLetters.has(l)) ?? 'S'
+      next[id] = letter
+      next[partnerId] = letter
+    }
+    setSupersetGroups(next)
+    if (workout) {
+      const w = { ...workout, supersetGroups: next }
+      void updateWorkout(w)
+      setWorkout(w)
     }
   }
 
@@ -834,6 +910,7 @@ export default function WorkoutLog() {
     setSaveOpen(false)
     setSaveName('')
     setRestDraft({})
+    setSupersetGroups({})
     nav('/history', { replace: true })
   }
 
@@ -1092,7 +1169,7 @@ export default function WorkoutLog() {
               <article
                 data-ex-id={id}
                 ref={(el) => { cardRefs.current[id] = el }}
-                className={`wl-card ${open ? 'wl-card--open' : ''}${drag?.id === id ? ' wl-card--drag' : ''}${swipeLive ? ' wl-card--swipe' : ''}`}
+                className={`wl-card ${open ? 'wl-card--open' : ''}${supersetGroups[id] ? ' wl-card--ss' : ''}${drag?.id === id ? ' wl-card--drag' : ''}${swipeLive ? ' wl-card--swipe' : ''}`}
                 style={dragDy !== 0 || swipeDx !== 0 || shiftY !== 0 ? { transform: `translate(${swipeDx}px, ${dragDy + shiftY}px)`, ...(committing ? { transition: 'none' as const } : {}) } : committing ? { transition: 'none' as const } : undefined}
                 onPointerDown={saveOpen ? (e) => onCardSwipeDown(e, id) : undefined}
                 onPointerMove={saveOpen ? onCardSwipeMove : undefined}
@@ -1133,26 +1210,41 @@ export default function WorkoutLog() {
                   </button>
                 )}
                 <div className="wl-card__info">
-                  <span className="wl-card__name">{ex.nameKo}</span>
+                  <span className="wl-card__name">
+                    {ex.nameKo}
+                    {supersetGroups[id] && <span className="wl-card__ss">슈퍼세트 {supersetGroups[id]}</span>}
+                  </span>
                   <span className="wl-card__meta">
                     {ex.name} · {ex.muscles.primary.map((m) => MUSCLE_KO[m] ?? m).join(' ')}
                   </span>
                 </div>
                 {saveOpen ? (
-                  <button
-                    type="button"
-                    className={`wl-card__handle${swipeDx < 0 ? ' wl-card__handle--hide' : ''}`}
-                    aria-label={`${ex.nameKo} 순서 변경`}
-                    title="누른 채로 드래그"
-                    onPointerDown={(e) => onHandlePointerDown(e, id)}
-                    onPointerMove={onHandlePointerMove}
-                    onPointerUp={onHandlePointerEnd}
-                    onPointerCancel={onHandlePointerEnd}
-                  >
-                    <svg width="18" height="14" viewBox="0 0 18 14" fill="none" aria-hidden="true">
-                      <path d="M1 1.5h16M1 7h16M1 12.5h16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                    </svg>
-                  </button>
+                  <div className="wl-card__edit-ops">
+                    {exIds.length >= 2 && (
+                      <button
+                        type="button"
+                        className={`wl-card__ss-btn${supersetGroups[id] ? ' is-on' : ''}`}
+                        onClick={() => toggleSupersetPair(id)}
+                        title="다음 운동과 휴식 없이 짝짓기"
+                      >
+                        {supersetGroups[id] ? `짝 ${supersetGroups[id]}` : '짝짓기'}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className={`wl-card__handle${swipeDx < 0 ? ' wl-card__handle--hide' : ''}`}
+                      aria-label={`${ex.nameKo} 순서 변경`}
+                      title="누른 채로 드래그"
+                      onPointerDown={(e) => onHandlePointerDown(e, id)}
+                      onPointerMove={onHandlePointerMove}
+                      onPointerUp={onHandlePointerEnd}
+                      onPointerCancel={onHandlePointerEnd}
+                    >
+                      <svg width="18" height="14" viewBox="0 0 18 14" fill="none" aria-hidden="true">
+                        <path d="M1 1.5h16M1 7h16M1 12.5h16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                      </svg>
+                    </button>
+                  </div>
                 ) : (
                   <span className={`wl-card__prog num ${doneN > 0 && doneN === rows.length ? 'wl-card__prog--full' : ''}`}>
                     {doneN}/{rows.length}

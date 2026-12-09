@@ -24,22 +24,25 @@
   -webkit-appearance: none;
 }
 
-/* --- type filter: 3-way segmented control (no scroll, equal width) --- */
+/* --- equipment group filter: horizontal scroll pills --- */
 .type-chips {
   display: flex;
   gap: var(--sp-2);
   margin-bottom: var(--sp-3);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.type-chips::-webkit-scrollbar {
+  display: none;
 }
 
 .chip.type-chips__chip {
-  /* higher specificity than .chip (which is declared later) */
-  flex: 1 1 0;
-  min-width: 0;
+  flex: 0 0 auto;
   min-height: 44px; /* iOS touch target */
-  padding: 0 var(--sp-2); /* tighter than .chip: 3 equal segments must fit 320px (iPhone SE) */
+  padding: 0 var(--sp-3);
   text-align: center;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* --- muscle chips: horizontal scroll, no cards/shadows --- */

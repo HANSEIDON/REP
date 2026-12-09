@@ -49,8 +49,17 @@ export const TYPE_FILTERS = [
   { value: 'bodyweight', label: '맨몸 운동' },
 ] as const
 
+// 세부 기구 필터 — 전체 / 머신 / 프리웨이트 / 케이블 / 맨몸
+export const EQUIP_GROUP_FILTERS = [
+  { value: 'all', label: '전체' },
+  { value: 'machine', label: '머신' },
+  { value: 'free', label: '프리웨이트' },
+  { value: 'cable', label: '케이블' },
+  { value: 'bodyweight', label: '맨몸' },
+] as const
+
 export const EQUIPMENT_KO: Record<string, string> = {
-  'ab-wheel': '아바휠',
+  'ab-wheel': 'AB슬라이드',
   anchor: '앵커',
   backpack: '배낭',
   band: '밴드',
@@ -60,7 +69,7 @@ export const EQUIPMENT_KO: Record<string, string> = {
   cable: '케이블',
   'captains-chair': '캡틴체어',
   'cardio-machine': '유산소 머신',
-  'decline-bench': '딥락 벤치',
+  'decline-bench': '디클라인 벤치',
   doorway: '문틀',
   dumbbell: '덤벨',
   'ez-bar': 'EZ바',
@@ -68,7 +77,7 @@ export const EQUIPMENT_KO: Record<string, string> = {
   'glute-ham-developer': 'GHD',
   'incline-bench': '인클라인 벤치',
   'jump-rope': '줄넘기',
-  kettlebell: '켈러벨',
+  kettlebell: '케틀벨',
   landmine: '랜드마인',
   machine: '머신',
   'medicine-ball': '메디신볼',
@@ -90,7 +99,7 @@ export const EQUIPMENT_KO: Record<string, string> = {
   towel: '수건',
   'trap-bar': '트랩바',
   wall: '벽',
-  'wrist-roller': '위스트롤러',
+  'wrist-roller': '리스트롤러',
 }
 
 export const LEVEL_KO: Record<string, string> = {
