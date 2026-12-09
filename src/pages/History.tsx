@@ -49,7 +49,7 @@ export default function History() {
     void Promise.all([listWorkouts(), loadExercises(), getSettings()])
       .then(([w, e, s]) => {
         if (!live) return
-        setWorkouts(w)
+        setWorkouts(w.filter((x) => x.endedAt != null))
         setExList(e)
         setUnit(s.unit)
       })
@@ -124,7 +124,7 @@ export default function History() {
       try {
         await deleteWorkout(id)
         setDetail(null)
-        setWorkouts(await listWorkouts())
+        setWorkouts((await listWorkouts()).filter((x) => x.endedAt != null))
       } finally {
         setBusy(false)
       }

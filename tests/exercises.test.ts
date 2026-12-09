@@ -247,4 +247,11 @@ describe('substitutesFor (대체 운동)', () => {
     expect(substitutesFor([a], a)).toHaveLength(0)
     expect(substitutesFor([], a)).toHaveLength(0)
   })
+
+  it('real data: 펙덱 플라이의 대체 운동은 가슴 플라이 계열이 최상위에 온다', () => {
+    const pec = list.find((e) => e.id === 'pec-deck')!
+    const subs = substitutesFor(list, pec, 4)
+    expect(subs.some((s) => s.id.includes('fly'))).toBe(true)
+    expect(subs[0].muscles.primary[0]).toBe('chest')
+  })
 })

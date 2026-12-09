@@ -73,13 +73,14 @@ export default function Home() {
         // N+1 방지: 이번 주 모든 세트를 단일 트랜잭션으로 일괄 조회
         const setMap = await listSetsByWorkouts(thisWeek.map((w) => w.id))
         if (!alive) return
+        const completed = thisWeek.filter((w) => (setMap.get(w.id) ?? []).some((s) => s.done))
         setWeek({
-          count: thisWeek.length,
-          sets: thisWeek.reduce(
+          count: completed.length,
+          sets: completed.reduce(
             (n, w) => n + (setMap.get(w.id) ?? []).filter((s) => s.done).length,
             0,
           ),
-          kg: thisWeek.reduce(
+          kg: completed.reduce(
             (n, w) =>
               n +
               (setMap.get(w.id) ?? []).reduce((m, s) => m + (s.done ? s.weightKg * s.reps : 0), 0),

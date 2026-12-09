@@ -155,10 +155,27 @@ export function getExercise(list: Exercise[], id: string): Exercise | undefined 
   return list.find((ex) => ex.id === id)
 }
 
+function actionFamily(ex: Exercise): string | null {
+  const s = `${ex.id} ${ex.name}`.toLowerCase()
+  if (s.includes('lateral-raise') || s.includes('lateral raise')) return 'lateral-raise'
+  if (s.includes('pec-deck') || s.includes('fly') || s.includes('crossover')) return 'fly'
+  if (s.includes('curl')) return 'curl'
+  if (s.includes('pushdown') || s.includes('triceps-extension') || s.includes('skullcrusher') || s.includes('skull-crusher')) return 'triceps-ext'
+  if (s.includes('pulldown') || s.includes('pull-up') || s.includes('chin-up')) return 'v-pull'
+  if (s.includes('row')) return 'row'
+  if (s.includes('leg-extension')) return 'leg-ext'
+  if (s.includes('leg-curl')) return 'leg-curl'
+  if (s.includes('calf')) return 'calf'
+  if (s.includes('squat') || s.includes('leg-press')) return 'squat-press'
+  if (s.includes('deadlift') || s.includes('hip-thrust') || s.includes('good-morning')) return 'hinge'
+  if (s.includes('press') || s.includes('push-up') || s.includes('dip')) return 'press'
+  return null
+}
+
 /**
- * 대체 운동: 역학적 패턴·분류·근육 일치도·기구 다양성을 종합 점수화해 추천.
+ * 대체 운동: 역학적 패턴·동작 계열·분류·근육 일치도·기구 다양성을 종합 점수화해 추천.
  * 1) 근력 운동(compound/isolation) 대체 시 스트레칭/모빌리티 제외
- * 2) 같은 movementPattern(+100), 같은 category(+30), 주근육 일치(+25/개, 첫 근육+20), 보조근육(+5/개), 단측/양측(+8)
+ * 2) 첫 주근육(+120), 같은 movementPattern(+100), 같은 동작 계열(+90), 같은 category(+60), 주근육 일치(+25/개), 보조근육(+5/개), 각도(+20), 단측/양측(+8)
  * 3) 상위 limit개 선택 시 동일 주력 기구만 쏠리지 않도록 최대 2개까지 다양성 우선 배분 후 부족분 채움
  */
 export function substitutesFor(list: Exercise[], ex: Exercise, limit = 6): Exercise[] {
@@ -167,6 +184,9 @@ export function substitutesFor(list: Exercise[], ex: Exercise, limit = 6): Exerc
   const secondary = ex.muscles.secondary ?? []
   const main = primary[0]
   const isStrength = ex.category === 'compound' || ex.category === 'isolation'
+  const fam = actionFamily(ex)
+  const isIncline = ex.id.includes('incline')
+  const isDecline = ex.id.includes('decline')
 
   const scored = list
     .filter((s) => {
@@ -178,10 +198,14 @@ export function substitutesFor(list: Exercise[], ex: Exercise, limit = 6): Exerc
       const sharedPrimary = primary.filter((m) => s.muscles.primary.includes(m)).length
       const sharedSecondary = secondary.filter((m) => (s.muscles.secondary ?? []).includes(m)).length
       let score = sharedPrimary * 25 + sharedSecondary * 5
-      if (main && s.muscles.primary.includes(main)) score += 20
+      if (main && s.muscles.primary[0] === main) score += 120
+      else if (main && s.muscles.primary.includes(main)) score += 30
       if (s.movementPattern === ex.movementPattern) score += 100
-      if (s.category === ex.category) score += 30
+      if (fam && actionFamily(s) === fam) score += 90
+      if (s.category === ex.category) score += 60
       if (s.unilateral === ex.unilateral) score += 8
+      if (isIncline && s.id.includes('incline')) score += 20
+      if (isDecline && s.id.includes('decline')) score += 20
       return { s, score }
     })
     .sort((a, b) => b.score - a.score || a.s.nameKo.localeCompare(b.s.nameKo, 'ko'))
