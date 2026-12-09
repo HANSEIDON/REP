@@ -987,6 +987,24 @@
   animation: wl-timer-in 0.25s var(--ease-out);
 }
 
+.wl-sets,
+.wl-card__body {
+  animation: wl-body-in var(--dur-base) var(--ease-out);
+}
+
+.wl-set {
+  transition:
+    opacity var(--dur-base) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out);
+}
+
+@keyframes wl-body-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
 @keyframes wl-timer-in {
   from {
     opacity: 0;

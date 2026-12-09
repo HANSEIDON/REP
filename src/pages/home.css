@@ -37,10 +37,16 @@
   border-radius: var(--r-s);
   text-decoration: none;
   color: inherit;
+  touch-action: manipulation;
+  transition:
+    transform 150ms var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out);
 }
 
 .home__routine:active {
   border-color: var(--primary);
+  transform: scale(0.975);
 }
 
 .home__routine__name {

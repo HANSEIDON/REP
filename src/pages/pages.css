@@ -15,11 +15,16 @@
   text-decoration: none;
   border: none;
   cursor: pointer;
-  transition: opacity var(--dur-fast) var(--ease-out);
+  touch-action: manipulation;
+  transition:
+    transform 150ms var(--ease-out),
+    opacity var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out);
 }
 
 .cta:active {
-  opacity: 0.85;
+  opacity: 0.88;
+  transform: scale(0.98);
 }
 
 .back {
@@ -39,10 +44,16 @@
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    transform 140ms var(--ease-out),
+    opacity var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out);
 }
 
 .back:active {
-  opacity: 0.7;
+  opacity: 0.78;
+  transform: scale(0.96);
 }
 
 /* small helper text */

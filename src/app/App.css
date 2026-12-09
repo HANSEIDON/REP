@@ -40,6 +40,10 @@
   display: none !important;
 }
 
+.tab-keep:not([hidden]) {
+  animation: rep-tab-in var(--dur-base) var(--ease-out);
+}
+
 /* full-screen mode (no tab bar) */
 .screen {
   height: 100%;
@@ -54,6 +58,28 @@
   padding-bottom: calc(var(--safe-bottom) + var(--sp-6));
   max-width: 480px;
   margin: 0 auto;
+  animation: rep-screen-in var(--dur-screen) var(--ease-out);
+}
+
+@keyframes rep-tab-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes rep-screen-in {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab-keep:not([hidden]),
+  .screen {
+    animation: none;
+  }
 }
 
 .screen::-webkit-scrollbar {

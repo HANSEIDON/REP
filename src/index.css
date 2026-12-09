@@ -19,10 +19,11 @@
   --r-m: 12px;
   --r-l: 16px;
 
-  /* motion (ease-out, short) */
-  --dur-fast: 150ms;
-  --dur-base: 200ms;
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  /* motion (ease-out, smooth mobile feel) */
+  --dur-fast: 180ms;
+  --dur-base: 260ms;
+  --dur-screen: 280ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
   /* type */
   --font-body:

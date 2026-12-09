@@ -28,7 +28,7 @@
 
 .ed-media__img--end {
   opacity: 0;
-  transition: opacity var(--dur-base) var(--ease-out);
+  transition: opacity 420ms ease-in-out;
 }
 
 .ed-media__img--end.is-on {

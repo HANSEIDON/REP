@@ -70,10 +70,16 @@
   font-size: 14px;
   font-weight: 500;
   white-space: nowrap;
+  touch-action: manipulation;
   transition:
+    transform 140ms var(--ease-out),
     border-color var(--dur-fast) var(--ease-out),
     color var(--dur-fast) var(--ease-out),
     background-color var(--dur-fast) var(--ease-out);
+}
+
+.chip:active {
+  transform: scale(0.95);
 }
 
 .chip--on {
@@ -101,10 +107,20 @@
   align-items: center;
   gap: var(--sp-3);
   min-height: 72px;
-  padding: var(--sp-2) 0;
+  padding: var(--sp-2) 4px;
   border-bottom: 1px solid var(--line);
+  border-radius: var(--r-s);
   text-decoration: none;
   color: inherit;
+  touch-action: manipulation;
+  transition:
+    transform 150ms var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out);
+}
+
+.ex-row:active {
+  background: var(--surface);
+  transform: scale(0.985);
 }
 
 .ex-row:last-child {
