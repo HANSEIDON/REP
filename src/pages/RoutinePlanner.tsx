@@ -32,12 +32,18 @@ export default function RoutinePlanner() {
   const list = exState.status === 'ready' ? exState.list : []
 
   const [profile, setProfile] = useState<UserProfile>(DEFAULT_PROFILE)
+  const [heightStr, setHeightStr] = useState(String(DEFAULT_PROFILE.heightCm))
+  const [weightStr, setWeightStr] = useState(String(DEFAULT_PROFILE.weightKg))
   const [unit, setUnit] = useState<'kg' | 'lb'>('kg')
   const [plans, setPlans] = useState<PlannedRoutine[] | null>(null)
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
-    void getProfile().then(setProfile)
+    void getProfile().then((p) => {
+      setProfile(p)
+      setHeightStr(String(p.heightCm))
+      setWeightStr(String(p.weightKg))
+    })
     void getSettings().then((s) => setUnit(s.unit))
   }, [])
 
@@ -125,23 +131,31 @@ export default function RoutinePlanner() {
           <label className="rp__field">
             <span className="rp__label">키 (cm)</span>
             <input
-              type="number"
+              type="text"
               inputMode="decimal"
-              min={120}
-              max={230}
-              value={profile.heightCm}
-              onChange={(e) => setProfile((p) => ({ ...p, heightCm: Number(e.target.value) || 170 }))}
+              placeholder="175"
+              value={heightStr}
+              onChange={(e) => {
+                const raw = e.target.value.replace(/[^0-9.]/g, '')
+                setHeightStr(raw)
+                const n = parseFloat(raw)
+                if (Number.isFinite(n) && n > 0) setProfile((p) => ({ ...p, heightCm: n }))
+              }}
             />
           </label>
           <label className="rp__field">
             <span className="rp__label">몸무게 (kg)</span>
             <input
-              type="number"
+              type="text"
               inputMode="decimal"
-              min={35}
-              max={200}
-              value={profile.weightKg}
-              onChange={(e) => setProfile((p) => ({ ...p, weightKg: Number(e.target.value) || 70 }))}
+              placeholder="72"
+              value={weightStr}
+              onChange={(e) => {
+                const raw = e.target.value.replace(/[^0-9.]/g, '')
+                setWeightStr(raw)
+                const n = parseFloat(raw)
+                if (Number.isFinite(n) && n > 0) setProfile((p) => ({ ...p, weightKg: n }))
+              }}
             />
           </label>
         </div>

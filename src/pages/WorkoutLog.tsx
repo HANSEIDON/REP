@@ -1308,11 +1308,8 @@ export default function WorkoutLog() {
                     <input
                       id={`rest-${id}`}
                       className="wl-rest__input num"
-                      type="number"
+                      type="text"
                       inputMode="numeric"
-                      min={5}
-                      max={600}
-                      step={1}
                       value={restDraft[id] ?? String(restOf(id))}
                       onChange={(e) => setRestDraft((m) => ({ ...m, [id]: e.target.value }))}
                       onBlur={() => {
@@ -1341,10 +1338,8 @@ export default function WorkoutLog() {
                         <span className="wl-set__no num">{row.order}</span>
                         <label className="wl-set__cell">
                           <input
-                            type="number"
+                            type="text"
                             inputMode="decimal"
-                            min={0}
-                            step={0.5}
                             value={row.weightKg === 0 ? '' : kg(row.weightKg)}
                             placeholder="0"
                             aria-label="중량"
@@ -1357,10 +1352,8 @@ export default function WorkoutLog() {
                         </label>
                         <label className="wl-set__cell">
                           <input
-                            type="number"
+                            type="text"
                             inputMode="numeric"
-                            min={0}
-                            step={1}
                             value={row.reps === 0 ? '' : row.reps}
                             placeholder="0"
                             aria-label="반복 횟수"

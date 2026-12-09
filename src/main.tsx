@@ -23,6 +23,23 @@ if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
   })
 }
 
+// 입력 칸 터치/포커스 시 커서를 텍스트 맨 끝으로 이동 (수정 편의성)
+if (typeof document !== 'undefined') {
+  document.addEventListener('focusin', (e) => {
+    const el = e.target
+    if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
+      const len = el.value.length
+      window.setTimeout(() => {
+        try {
+          el.setSelectionRange(len, len)
+        } catch {
+          /* number 등 selection 미지원 타입 무시 */
+        }
+      }, 0)
+    }
+  })
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />

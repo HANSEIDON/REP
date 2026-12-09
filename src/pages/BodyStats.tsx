@@ -25,8 +25,8 @@ const shortDate = new Intl.DateTimeFormat('ko-KR', { month: 'numeric', day: 'num
 export default function BodyStats() {
   const nav = useNavigate()
   const [logs, setLogs] = useState<BodyLog[]>([])
-  const [heightCm, setHeightCm] = useState(175)
-  const [weightKg, setWeightKg] = useState(72)
+  const [heightStr, setHeightStr] = useState('175')
+  const [weightStr, setWeightStr] = useState('72')
   const [smmStr, setSmmStr] = useState('')
   const [fatStr, setFatStr] = useState('')
   const [metric, setMetric] = useState<Metric>('weightKg')
@@ -35,11 +35,20 @@ export default function BodyStats() {
   useEffect(() => {
     void (async () => {
       const [prof, all] = await Promise.all([getProfile(), listBodyLogs()])
-      setHeightCm(prof.heightCm)
-      setWeightKg(all[0]?.weightKg ?? prof.weightKg)
+      setHeightStr(String(prof.heightCm))
+      setWeightStr(String(all[0]?.weightKg ?? prof.weightKg))
       setLogs(all)
     })()
   }, [])
+
+  const heightCm = (() => {
+    const n = parseFloat(heightStr)
+    return Number.isFinite(n) && n > 0 ? n : 175
+  })()
+  const weightKg = (() => {
+    const n = parseFloat(weightStr)
+    return Number.isFinite(n) && n > 0 ? n : 72
+  })()
 
   const bmiInfo = useMemo(() => calcBmi(heightCm, weightKg), [heightCm, weightKg])
 
@@ -133,42 +142,41 @@ export default function BodyStats() {
           <label className="bs__field">
             <span>키 (cm)</span>
             <input
-              type="number"
+              type="text"
               inputMode="decimal"
-              value={heightCm}
-              onChange={(e) => setHeightCm(Number(e.target.value) || 170)}
+              placeholder="175"
+              value={heightStr}
+              onChange={(e) => setHeightStr(e.target.value.replace(/[^0-9.]/g, ''))}
             />
           </label>
           <label className="bs__field">
             <span>체중 (kg)</span>
             <input
-              type="number"
+              type="text"
               inputMode="decimal"
-              step="0.1"
-              value={weightKg}
-              onChange={(e) => setWeightKg(Number(e.target.value) || 60)}
+              placeholder="72"
+              value={weightStr}
+              onChange={(e) => setWeightStr(e.target.value.replace(/[^0-9.]/g, ''))}
             />
           </label>
           <label className="bs__field">
             <span>골격근량 (kg)</span>
             <input
-              type="number"
+              type="text"
               inputMode="decimal"
-              step="0.1"
               placeholder="선택 (예: 33.5)"
               value={smmStr}
-              onChange={(e) => setSmmStr(e.target.value)}
+              onChange={(e) => setSmmStr(e.target.value.replace(/[^0-9.]/g, ''))}
             />
           </label>
           <label className="bs__field">
             <span>체지방률 (%)</span>
             <input
-              type="number"
+              type="text"
               inputMode="decimal"
-              step="0.1"
               placeholder="선택 (예: 16.2)"
               value={fatStr}
-              onChange={(e) => setFatStr(e.target.value)}
+              onChange={(e) => setFatStr(e.target.value.replace(/[^0-9.]/g, ''))}
             />
           </label>
         </div>
