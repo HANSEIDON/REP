@@ -39,6 +39,24 @@ import './workout-log.css'
 
 const KG_TO_LB = 2.20462
 
+const STD_PLATES_KG = [25, 20, 15, 10, 5, 2.5, 1.25] as const
+
+function barbellPlates(totalKg: number): string | null {
+  if (!Number.isFinite(totalKg) || totalKg < 20) return null
+  if (totalKg === 20) return '빈 바 (20kg)'
+  let rem = (totalKg - 20) / 2
+  const parts: string[] = []
+  for (const p of STD_PLATES_KG) {
+    const cnt = Math.floor((rem + 1e-6) / p)
+    if (cnt > 0) {
+      parts.push(cnt > 1 ? `${p}×${cnt}` : `${p}`)
+      rem -= cnt * p
+    }
+  }
+  if (parts.length === 0) return null
+  return `20kg 바 + 한쪽 ${parts.join(' · ')}`
+}
+
 interface SetRow {
   id: number
   workoutId: number
@@ -458,6 +476,63 @@ export default function WorkoutLog() {
     }
   }
 
+  async function replayWorkout(wid: number) {
+    const prev = await getWorkoutWithSets(wid)
+    if (!prev) return
+    setRoutine(null)
+    setSetsByEx({})
+    setNotesByEx({})
+    setRestDraft({})
+    const ss = prev.workout.supersetGroups ?? {}
+    setSupersetGroups(ss)
+    const ids = [...prev.workout.exerciseIds]
+    setExIds(ids)
+    if (ids.length === 0) {
+      setActiveEx(null)
+      return
+    }
+    if (ids[0] && getExercise(list, ids[0])) {
+      setActiveEx(ids[0])
+      ensureRest(ids[0])
+    } else {
+      setActiveEx(null)
+    }
+    const w = await addWorkout({
+      startedAt: Date.now(),
+      endedAt: null,
+      notes: '',
+      exerciseIds: ids,
+      ...(prev.workout.routineName ? { routineName: prev.workout.routineName } : {}),
+      exNotes: {},
+      ...(Object.keys(ss).length > 0 ? { supersetGroups: ss } : {}),
+    })
+    setWorkout(w)
+    void cleanupStaleInProgressWorkouts(w.id)
+    for (const exId of ids) {
+      const prevRows = prev.sets
+        .filter((s) => s.exerciseId === exId)
+        .sort((a, b) => a.order - b.order)
+      if (prevRows.length > 0) {
+        const rows: SetRow[] = []
+        for (let i = 0; i < prevRows.length; i++) {
+          const p = prevRows[i]
+          const s = await addSet(w.id, exId, i + 1, p.weightKg, p.reps, false, null)
+          rows.push({ ...s })
+        }
+        setSetsByEx((m) => ({ ...m, [exId]: rows }))
+      } else {
+        const pref = await prefillRows(exId, w.id)
+        if (pref.length === 0) continue
+        const rows: SetRow[] = []
+        for (const p of pref) {
+          const s = await addSet(w.id, exId, p.order, p.weightKg, p.reps, false, null)
+          rows.push({ ...s })
+        }
+        setSetsByEx((m) => ({ ...m, [exId]: rows }))
+      }
+    }
+  }
+
   function openSave() {
     if (routine) {
       setSaveName(routine.name)
@@ -572,6 +647,16 @@ export default function WorkoutLog() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [exState.status, params.get('routine')])
 
+  // ?from=ID (기록 상세 "이대로 다시 운동")
+  useEffect(() => {
+    if (exState.status !== 'ready') return
+    const q = params.get('from')
+    if (q && Number.isInteger(Number(q))) {
+      void replayWorkout(Number(q))
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [exState.status, params.get('from')])
+
   function resetSessionState() {
     transition(IDLE_STATE)
     setWorkout(null)
@@ -601,7 +686,7 @@ export default function WorkoutLog() {
   useEffect(() => {
     if (sessionRestoreRef.current) return
     sessionRestoreRef.current = true
-    if (params.get('routine') || params.get('ex') || params.get('new')) return
+    if (params.get('routine') || params.get('ex') || params.get('new') || params.get('from')) return
     void getInProgressWorkout().then((w) => {
       if (!w || w.endedAt != null) return
       void getWorkoutWithSets(w.id).then((data) => {
@@ -1378,6 +1463,58 @@ export default function WorkoutLog() {
                       </div>
                     ))}
                     {rows.length === 0 && <p className="state-msg">첫 세트를 추가하세요.</p>}
+                    {(() => {
+                      const targetRow = rows.find((r) => !r.done) ?? rows[rows.length - 1]
+                      if (!targetRow) return null
+                      const stepW = unit === 'lb' ? 5 : 2.5
+                      const plateText = ex.equipment.includes('barbell')
+                        ? barbellPlates(targetRow.weightKg)
+                        : null
+                      return (
+                        <>
+                          <div className="wl-quick" role="group" aria-label={`세트 ${targetRow.order} 빠른 조절`}>
+                            <button
+                              type="button"
+                              className="wl-quick__btn num"
+                              onClick={() => {
+                                const nextDisp = Math.max(0, Number((kg(targetRow.weightKg) - stepW).toFixed(1)))
+                                void patchRow(id, targetRow, { weightKg: toKg(nextDisp) })
+                              }}
+                            >
+                              −{stepW}{unitLabel}
+                            </button>
+                            <button
+                              type="button"
+                              className="wl-quick__btn num"
+                              onClick={() => {
+                                const nextDisp = Number((kg(targetRow.weightKg) + stepW).toFixed(1))
+                                void patchRow(id, targetRow, { weightKg: toKg(nextDisp) })
+                              }}
+                            >
+                              +{stepW}{unitLabel}
+                            </button>
+                            <span className="wl-quick__tag num">#{targetRow.order}</span>
+                            <button
+                              type="button"
+                              className="wl-quick__btn num"
+                              onClick={() =>
+                                void patchRow(id, targetRow, { reps: Math.max(0, targetRow.reps - 1) })
+                              }
+                            >
+                              −1회
+                            </button>
+                            <button
+                              type="button"
+                              className="wl-quick__btn num"
+                              onClick={() => void patchRow(id, targetRow, { reps: targetRow.reps + 1 })}
+                            >
+                              +1회
+                            </button>
+                          </div>
+                          {plateText && <p className="wl-plate-hint num">{plateText}</p>}
+                        </>
+                      )
+                    })()}
                     <button type="button" className="wl-addset" onClick={() => void addSetRow(id)} disabled={busy}>
                       + 세트
                     </button>

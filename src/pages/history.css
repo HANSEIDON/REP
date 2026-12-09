@@ -168,11 +168,18 @@
   align-items: center;
   gap: var(--sp-3);
   min-height: 60px;
-  padding: var(--sp-2) 0;
+  padding: var(--sp-2) 4px;
   background: transparent;
   border: none;
+  border-radius: var(--r-s);
   color: var(--fg);
   text-align: left;
+  touch-action: manipulation;
+  transition: background-color 0.12s ease;
+}
+
+.h-item:active {
+  background: var(--surface);
 }
 
 .h-item__date {
@@ -214,4 +221,215 @@
   font-size: 14px;
   font-weight: 600;
   text-decoration: none;
+}
+
+.h__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-2);
+}
+
+.h__act {
+  min-height: 46px;
+  padding: 0 var(--sp-3);
+  border-radius: var(--r-m);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--fg);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.h__act--primary {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+}
+
+.h__act:active {
+  opacity: 0.85;
+  transform: scale(0.98);
+}
+
+.h__act:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.h__saved {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--primary-text);
+  text-align: center;
+}
+
+.h-sec-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--fg);
+}
+
+/* 주간 자극 부위 히트맵 */
+.h-heatmap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.h-heatmap__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.h-heatmap__badge {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--primary-text);
+}
+
+.h-heatmap__body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.h-heatmap__map {
+  width: 100%;
+  max-width: 280px;
+}
+
+.h-heatmap__legend {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  font-size: 12px;
+  color: var(--fg-muted);
+}
+
+.h-heatmap__legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.h-heatmap__dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.h-heatmap__dot--p {
+  background: var(--primary);
+}
+
+.h-heatmap__dot--s {
+  background: var(--fg-faint);
+}
+
+/* 월간 캘린더 */
+.h-cal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.h-cal__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.h-cal__nav {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-s);
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--fg);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.h-cal__title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.h-cal__count {
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--primary-text);
+}
+
+.h-cal__grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.h-cal__dow {
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--fg-faint);
+  padding-bottom: 2px;
+}
+
+.h-cal__cell {
+  position: relative;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-s);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--fg-muted);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 0;
+}
+
+.h-cal__cell--empty {
+  pointer-events: none;
+}
+
+.h-cal__cell--today {
+  border-color: var(--line-strong);
+  color: var(--fg);
+  font-weight: 700;
+}
+
+.h-cal__cell--on {
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.h-cal__multi {
+  position: absolute;
+  top: 2px;
+  right: 3px;
+  font-style: normal;
+  font-size: 9px;
+  line-height: 1;
+  opacity: 0.9;
 }
