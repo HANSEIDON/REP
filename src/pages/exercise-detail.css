@@ -45,29 +45,6 @@
   cursor: pointer;
 }
 
-.ed-media__hud {
-  position: absolute;
-  left: var(--sp-3);
-  bottom: var(--sp-3);
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  z-index: 2;
-}
-
-.ed-media__pill {
-  min-height: 30px;
-  padding: 0 10px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(15, 15, 17, 0.78);
-  color: #f4f4f5;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  backdrop-filter: blur(6px);
-}
-
 .ed-media__err {
   position: absolute;
   inset: 0;

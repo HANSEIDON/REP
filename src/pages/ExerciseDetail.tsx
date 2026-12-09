@@ -121,29 +121,6 @@ function DetailBody({ ex, list, onLog }: { ex: Exercise; list: Exercise[]; onLog
             <small>오프라인 상태라면 온라인에서 한 번 열면 저장됩니다</small>
           </div>
         )}
-        {hasMotion && !imgErr && (
-          <div className="ed-media__hud" onClick={(e) => e.stopPropagation()}>
-            <button
-              type="button"
-              className="ed-media__pill"
-              onClick={() => {
-                setPaused(true)
-                setShowEnd((v) => !v)
-              }}
-            >
-              {showEnd ? '끝 자세' : '시작 자세'} · 탭 전환
-            </button>
-            {paused && (
-              <button
-                type="button"
-                className="ed-media__pill"
-                onClick={() => setPaused(false)}
-              >
-                자동 재생
-              </button>
-            )}
-          </div>
-        )}
         <button
           type="button"
           className={`ed-fav ${fav ? 'is-on' : ''}`}
