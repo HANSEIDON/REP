@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useExercises } from '../data/useExercises'
 import { exerciseThumb, getExercise, substitutesFor } from '../data/exerciseRepo'
 import {
@@ -148,6 +148,7 @@ export default function RoutinePlanner() {
         <div className="rp__bmi">
           <span className="rp__bmi-num num">BMI {bmi.bmi}</span>
           <span className={`rp__bmi-badge rp__bmi-badge--${bmi.category}`}>{bmi.label}</span>
+          <Link to="/body" className="rp__body-link">골격근량·추이 입력 →</Link>
         </div>
         <p className="hint rp__hint">{bmi.advice}</p>
       </section>

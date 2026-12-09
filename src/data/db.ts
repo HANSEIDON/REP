@@ -82,6 +82,16 @@ export interface UserProfile {
   environment: GymEnvironment
 }
 
+export interface BodyLog {
+  id: number
+  date: number
+  heightCm: number
+  weightKg: number
+  bmi: number
+  smmKg?: number
+  bodyFatPct?: number
+}
+
 export const DEFAULT_PROFILE: UserProfile = {
   heightCm: 175,
   weightKg: 72,
@@ -92,7 +102,7 @@ export const DEFAULT_PROFILE: UserProfile = {
 }
 
 const DB_NAME = 'rep'
-const DB_VERSION = 1
+const DB_VERSION = 2
 const GLOBAL_KEY = 'global'
 const APP_KEY = 'app'
 const PROFILE_KEY = 'profile'
@@ -114,6 +124,7 @@ export const STORE_NAMES = [
   'settings',
   'timerState',
   'routines',
+  'bodyLogs',
 ] as const
 
 type RepDB = IDBPDatabase
@@ -125,21 +136,34 @@ export function getDB(): Promise<RepDB> {
   if (!dbPromise) {
     dbPromise = openDB(DB_NAME, DB_VERSION, {
       upgrade(db) {
-        db.createObjectStore('workouts', { keyPath: 'id', autoIncrement: true })
-
-        const sets = db.createObjectStore('sets', { keyPath: 'id', autoIncrement: true })
-        sets.createIndex('by-workout', 'workoutId')
-
-        db.createObjectStore('favorites', { keyPath: 'exerciseId' })
-        db.createObjectStore('recentEx', { keyPath: 'exerciseId' })
-        db.createObjectStore('restSettings', { keyPath: 'key' })
-        db.createObjectStore('settings', { keyPath: 'key' })
-
-        // timerState: 단일 행 (key: 'now') — endTime 기반, §6
-        db.createObjectStore('timerState', { keyPath: 'key' })
-
-        // routines: v1.1 예약 (현재 미사용)
-        db.createObjectStore('routines', { keyPath: 'id', autoIncrement: true })
+        if (!db.objectStoreNames.contains('workouts')) {
+          db.createObjectStore('workouts', { keyPath: 'id', autoIncrement: true })
+        }
+        if (!db.objectStoreNames.contains('sets')) {
+          const sets = db.createObjectStore('sets', { keyPath: 'id', autoIncrement: true })
+          sets.createIndex('by-workout', 'workoutId')
+        }
+        if (!db.objectStoreNames.contains('favorites')) {
+          db.createObjectStore('favorites', { keyPath: 'exerciseId' })
+        }
+        if (!db.objectStoreNames.contains('recentEx')) {
+          db.createObjectStore('recentEx', { keyPath: 'exerciseId' })
+        }
+        if (!db.objectStoreNames.contains('restSettings')) {
+          db.createObjectStore('restSettings', { keyPath: 'key' })
+        }
+        if (!db.objectStoreNames.contains('settings')) {
+          db.createObjectStore('settings', { keyPath: 'key' })
+        }
+        if (!db.objectStoreNames.contains('timerState')) {
+          db.createObjectStore('timerState', { keyPath: 'key' })
+        }
+        if (!db.objectStoreNames.contains('routines')) {
+          db.createObjectStore('routines', { keyPath: 'id', autoIncrement: true })
+        }
+        if (!db.objectStoreNames.contains('bodyLogs')) {
+          db.createObjectStore('bodyLogs', { keyPath: 'id', autoIncrement: true })
+        }
       },
     })
   }
@@ -441,6 +465,25 @@ export function nextRoutineName(routines: Routine[]): string {
   return `Day ${max + 1}`
 }
 
+/* ---------------- bodyLogs ---------------- */
+
+export async function addBodyLog(data: Omit<BodyLog, 'id'>): Promise<BodyLog> {
+  const db = await getDB()
+  const id = (await db.add('bodyLogs', data)) as number
+  return { ...data, id }
+}
+
+export async function listBodyLogs(): Promise<BodyLog[]> {
+  const db = await getDB()
+  const all = (await db.getAll('bodyLogs')) as BodyLog[]
+  return all.sort((a, b) => b.date - a.date)
+}
+
+export async function deleteBodyLog(id: number): Promise<void> {
+  const db = await getDB()
+  await db.delete('bodyLogs', id)
+}
+
 /* ---------------- export / import ---------------- */
 
 const EXPORT_STORES = [
@@ -451,6 +494,7 @@ const EXPORT_STORES = [
   'restSettings',
   'settings',
   'routines',
+  'bodyLogs',
 ] as const
 
 /** 전체 스토어 JSON 직렬화 (timerState는 런타임 상태라 제외) */

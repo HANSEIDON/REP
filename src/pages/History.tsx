@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useLocation } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import {
   deleteWorkout,
   getSettings,
@@ -234,6 +234,11 @@ export default function History() {
           {week && week.count > 0 ? `이번 주 ${week.count}회 운동` : '이전 운동 세션'}
         </p>
       </div>
+
+      <Link to="/body" className="h-body-link">
+        <span>체성분 · BMI · 골격근량 추이</span>
+        <span>보기 →</span>
+      </Link>
 
       {workouts.length === 0 ? (
         <div className="section">
