@@ -120,6 +120,45 @@ export default function Settings() {
     }
   }, [])
 
+  const checkUpdate = useCallback(async () => {
+    if (typeof navigator === 'undefined' || !navigator.onLine) {
+      setMsg({ kind: 'err', text: '오프라인 상태입니다. 인터넷에 연결한 뒤 다시 시도해 주세요.' })
+      return
+    }
+    if (!('serviceWorker' in navigator)) {
+      window.location.reload()
+      return
+    }
+    setBusy(true)
+    setMsg(null)
+    try {
+      const reg = await navigator.serviceWorker.getRegistration()
+      if (!reg) {
+        window.location.reload()
+        return
+      }
+      await reg.update()
+      if (reg.waiting) {
+        reg.waiting.postMessage({ type: 'SKIP_WAITING' })
+        setMsg({ kind: 'ok', text: '새 버전을 적용하고 있습니다…' })
+        window.setTimeout(() => window.location.reload(), 400)
+      } else if (reg.installing) {
+        setMsg({ kind: 'ok', text: '새 버전을 내려받고 있습니다. 잠시 후 새로고침됩니다.' })
+        reg.installing.addEventListener('statechange', () => {
+          if (reg.installing?.state === 'activated' || reg.waiting) {
+            window.location.reload()
+          }
+        })
+      } else {
+        setMsg({ kind: 'ok', text: '현재 최신 버전입니다.' })
+      }
+    } catch (e) {
+      setMsg({ kind: 'err', text: `업데이트 확인 실패: ${e instanceof Error ? e.message : String(e)}` })
+    } finally {
+      setBusy(false)
+    }
+  }, [])
+
   if (!s) {
     return (
       <div className="page">
@@ -235,6 +274,9 @@ export default function Settings() {
           </button>
           <button type="button" className="btn--sm" disabled={busy} onClick={() => fileRef.current?.click()}>
             JSON 복원
+          </button>
+          <button type="button" className="btn--sm" disabled={busy} onClick={() => void checkUpdate()}>
+            업데이트 확인
           </button>
           <input
             ref={fileRef}

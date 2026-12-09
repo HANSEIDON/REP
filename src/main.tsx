@@ -7,12 +7,19 @@ import App from './app/App'
 
 void applyStoredTheme()
 
-if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && navigator.serviceWorker.controller) {
-  let refreshing = false
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (refreshing) return
-    refreshing = true
-    window.location.reload()
+if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+  if (navigator.serviceWorker.controller) {
+    let refreshing = false
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (refreshing) return
+      refreshing = true
+      window.location.reload()
+    })
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && navigator.onLine) {
+      void navigator.serviceWorker.getRegistration().then((reg) => reg?.update())
+    }
   })
 }
 
