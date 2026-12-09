@@ -2615,9 +2615,11 @@
     {
       "id": "calf-raises",
       "name": "Calf Raises",
-      "nameKo": "레그 레이즈",
+      "nameKo": "카프 레이즈",
       "aliases": [
-        "standing calf raise"
+        "standing calf raise",
+        "종아리 들기",
+        "스탠딩 카프 레이즈"
       ],
       "equipment": [
         "step"
