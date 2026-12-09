@@ -73,6 +73,10 @@
   gap: var(--sp-4);
 }
 
+.screen.page > * {
+  flex-shrink: 0;
+}
+
 .page__title {
   font-family: var(--font-display);
   font-size: 34px;
