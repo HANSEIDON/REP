@@ -13,11 +13,14 @@
 
 .h__back {
   min-height: 44px;
-  padding: 0 var(--sp-2);
-  background: transparent;
-  border: none;
+  padding: 0 var(--sp-3);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
   color: var(--fg);
-  font-size: 17px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
 }
 
 .h__date {
