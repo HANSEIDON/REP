@@ -1438,3 +1438,13 @@
   background: color-mix(in srgb, var(--primary) 16%, var(--bg));
   color: var(--primary-text);
 }
+
+.wl-overload {
+  margin: 0 0 var(--sp-2);
+  padding: 6px 10px;
+  border-radius: var(--r-s);
+  background: color-mix(in srgb, var(--primary) 12%, var(--bg));
+  color: var(--primary-text);
+  font-size: 12px;
+  font-weight: 600;
+}

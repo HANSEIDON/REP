@@ -244,3 +244,25 @@
 .rp__save-all {
   margin-top: var(--sp-2);
 }
+
+.rp__science {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.rp__vol-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.rp__vol-chip {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  color: var(--fg);
+}

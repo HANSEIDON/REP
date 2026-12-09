@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { parseExercises } from '../src/data/exerciseRepo'
-import { calcBmi, generateRoutines, recommendedRestSeconds, recommendedTarget } from '../src/data/routinePlanner'
+import { calcBmi, generateRoutines, recommendedRestSeconds, recommendedTarget, summarizeWeeklyVolume } from '../src/data/routinePlanner'
 import type { UserProfile } from '../src/data/db'
 
 const raw = readFileSync('public/exercises/exercises.json', 'utf8')
@@ -74,5 +74,20 @@ describe('routinePlanner', () => {
     })
     expect(adv.weightKg).toBeGreaterThan(beg.weightKg)
     expect(adv.reps).toBeLessThan(beg.reps)
+    expect(adv.rir).toBeTruthy()
+  })
+
+  it('summarizes weekly effective volume per muscle group', () => {
+    const plans = generateRoutines(list, {
+      heightCm: 175,
+      weightKg: 75,
+      goal: 'hypertrophy',
+      daysPerWeek: 4,
+      level: 'intermediate',
+      environment: 'gym',
+    })
+    const vol = summarizeWeeklyVolume(plans, list)
+    expect(vol.length).toBeGreaterThan(0)
+    expect(vol[0].sets).toBeGreaterThanOrEqual(6)
   })
 })

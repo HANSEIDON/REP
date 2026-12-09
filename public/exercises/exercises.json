@@ -1,6 +1,6 @@
 {
   "source": "MarvinNazari/exercise-images (CC0)",
-  "count": 415,
+  "count": 416,
   "exercises": [
     {
       "id": "ab-wheel-rollout",
@@ -13541,6 +13541,42 @@
       "images": {
         "start": "images/zottman-curl/start.webp",
         "end": "images/zottman-curl/end.webp"
+      }
+    },
+    {
+      "id": "decline-chest-press-machine",
+      "name": "Decline Chest Press Machine",
+      "nameKo": "디클라인 체스트 프레스 머신",
+      "aliases": [
+        "디클라인 머신",
+        "아랫가슴 머신",
+        "해머 스트렝스 디클라인"
+      ],
+      "equipment": [
+        "machine"
+      ],
+      "equipmentLabel": "Machine",
+      "muscles": {
+        "primary": [
+          "chest"
+        ],
+        "secondary": [
+          "triceps",
+          "shoulders"
+        ]
+      },
+      "movementPattern": "push-h",
+      "category": "compound",
+      "unilateral": false,
+      "level": "beginner",
+      "view": "front",
+      "frames": [
+        "start",
+        "end"
+      ],
+      "images": {
+        "start": "images/decline-chest-press-machine/start.webp",
+        "end": "images/decline-chest-press-machine/end.webp"
       }
     }
   ]

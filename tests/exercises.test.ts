@@ -15,9 +15,9 @@ import {
 const raw = readFileSync('public/exercises/exercises.json', 'utf8')
 
 describe('parseExercises', () => {
-  it('parses 415 exercises with required fields', () => {
+  it('parses 416 exercises with required fields', () => {
     const list = parseExercises(JSON.parse(raw))
-    expect(list).toHaveLength(415)
+    expect(list).toHaveLength(416)
     for (const ex of list) {
       expect(ex.id).toBeTruthy()
       expect(ex.name).toBeTruthy()
@@ -56,8 +56,8 @@ describe('searchExercises (KO + EN + alias, case/space-insensitive)', () => {
   })
 
   it('empty query returns everything', () => {
-    expect(searchExercises(list, '')).toHaveLength(415)
-    expect(searchExercises(list, '   ')).toHaveLength(415)
+    expect(searchExercises(list, '')).toHaveLength(416)
+    expect(searchExercises(list, '   ')).toHaveLength(416)
   })
 
   it('unknown query returns empty', () => {
@@ -87,7 +87,7 @@ describe('filterByType (전체/기구/맨몸)', () => {
   const list = parseExercises(JSON.parse(raw))
 
   it("'all' returns the entire list untouched", () => {
-    expect(filterByType(list, 'all')).toHaveLength(415)
+    expect(filterByType(list, 'all')).toHaveLength(416)
   })
 
   it("'equipment' keeps only exercises with non-empty equipment", () => {
@@ -112,11 +112,11 @@ describe('filterByType (전체/기구/맨몸)', () => {
     for (const id of bw) {
       expect(eq.has(id)).toBe(false)
     }
-    expect(eq.size + bw.length).toBe(415)
+    expect(eq.size + bw.length).toBe(416)
   })
 
-  it('matches the real data split: 293 equipment / 122 bodyweight', () => {
-    expect(filterByType(list, 'equipment')).toHaveLength(293)
+  it('matches the real data split: 294 equipment / 122 bodyweight', () => {
+    expect(filterByType(list, 'equipment')).toHaveLength(294)
     expect(filterByType(list, 'bodyweight')).toHaveLength(122)
   })
 

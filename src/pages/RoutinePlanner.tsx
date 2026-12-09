@@ -18,8 +18,10 @@ import {
   generateRoutines,
   GOAL_OPTIONS,
   LEVEL_OPTIONS,
+  summarizeWeeklyVolume,
   type PlannedRoutine,
 } from '../data/routinePlanner'
+import { MUSCLE_KO } from '../data/labels'
 import './routine-planner.css'
 
 const KG_TO_LB = 2.20462
@@ -220,6 +222,19 @@ export default function RoutinePlanner() {
 
       {plans && (
         <section className="rp__results" aria-label="생성된 루틴 미리보기">
+          <div className="section rp__science">
+            <h2 className="section__title">과학 기반 설계 요약 (주간 유효 볼륨)</h2>
+            <div className="rp__vol-chips">
+              {summarizeWeeklyVolume(plans, list).map((v) => (
+                <span key={v.muscle} className="rp__vol-chip num">
+                  {MUSCLE_KO[v.muscle] ?? v.muscle} {v.sets}세트
+                </span>
+              ))}
+            </div>
+            <p className="hint rp__hint">
+              대근육 주 2회+ 빈도 · 복합 우선 후 신장성 고립 배치 · RIR 기반 피로 관리 적용
+            </p>
+          </div>
           {plans.map((day, dIdx) => (
             <div key={day.name} className="section rp__day-card">
               <div className="rp__day-head">
@@ -242,7 +257,7 @@ export default function RoutinePlanner() {
                         </span>
                         {t && (
                           <span className="rp__ex-meta num">
-                            {t.sets}세트 × {t.reps}회 · {dispWeight(t.weightKg)} · 휴식 {t.restSeconds}초
+                            {t.sets}세트 × {t.reps}회 · {dispWeight(t.weightKg)} · {t.rir} · 휴식 {t.restSeconds}초
                           </span>
                         )}
                       </div>

@@ -15,6 +15,7 @@ export interface ExerciseTarget {
   reps: number
   weightKg: number
   restSeconds: number
+  rir: string
 }
 
 export interface PlannedRoutine {
@@ -121,17 +122,30 @@ export function recommendedTarget(ex: Exercise, profile: UserProfile): ExerciseT
   const isCompound = ex.category === 'compound'
 
   let reps = 10
-  if (profile.goal === 'strength') reps = isCompound ? 5 : 8
-  else if (profile.goal === 'hypertrophy') reps = isCompound ? 10 : 12
-  else if (profile.goal === 'fat_loss') reps = 15
+  let rir = 'RIR 2'
+  if (profile.goal === 'strength') {
+    reps = isCompound ? 5 : 8
+    rir = isCompound ? 'RIR 2~3' : 'RIR 1~2'
+  } else if (profile.goal === 'hypertrophy') {
+    reps = isCompound ? 10 : 12
+    rir = isCompound ? 'RIR 1~2' : 'RIR 0~1'
+  } else if (profile.goal === 'fat_loss') {
+    reps = 15
+    rir = 'RIR 2'
+  } else {
+    reps = 10
+    rir = 'RIR 2~3'
+  }
 
   let sets = 3
-  if (profile.level !== 'beginner' && isCompound && profile.goal !== 'fat_loss') {
+  if (profile.level === 'intermediate' && isCompound && profile.goal !== 'fat_loss') {
+    sets = 4
+  } else if (profile.level === 'advanced' && profile.goal !== 'fat_loss') {
     sets = 4
   }
 
   if (ex.equipment.length === 0) {
-    return { sets, reps, weightKg: 0, restSeconds }
+    return { sets, reps, weightKg: 0, restSeconds, rir }
   }
 
   // 체중 기반 안전 시작 비율
@@ -168,8 +182,25 @@ export function recommendedTarget(ex: Exercise, profile: UserProfile): ExerciseT
   const rawKg = profile.weightKg * muscleRatio * eqFactor * levelFactor * goalFactor
   const weightKg = Math.max(2.5, Math.round(rawKg / 2.5) * 2.5)
 
-  return { sets, reps, weightKg, restSeconds }
+  return { sets, reps, weightKg, restSeconds, rir }
 }
+
+/** 신장성 근비대(Stretch-Mediated Hypertrophy) 연구에서 유리한 대표 동작 */
+const STRETCH_HYPERTROPHY_IDS = new Set([
+  'pec-deck',
+  'incline-dumbbell-fly',
+  'cable-fly-low-to-high',
+  'cable-fly-high-to-low',
+  'romanian-deadlift',
+  'seated-leg-curl',
+  'incline-dumbbell-curl',
+  'cable-overhead-triceps-extension',
+  'overhead-triceps-extension',
+  'dumbbell-pullover',
+  'straight-arm-pulldown',
+  'bulgarian-split-squat',
+  'lat-pulldown',
+])
 
 interface SlotSpec {
   muscles: string[]
@@ -450,6 +481,7 @@ function pickForSlot(
   usedGlobal: Set<string>,
   usedToday: Set<string>,
   preferMachine: boolean,
+  preferStretch: boolean,
 ): Exercise | undefined {
   const candidates = pool.filter(
     (ex) =>
@@ -468,6 +500,7 @@ function pickForSlot(
     if (slot.category && ex.category === slot.category) score += 25
     if (preferMachine && ex.equipment.some((e) => MACHINE_OR_CABLE.has(e))) score += 22
     if (!preferMachine && ex.equipment.some((e) => e === 'barbell' || e === 'dumbbell')) score += 12
+    if (preferStretch && STRETCH_HYPERTROPHY_IDS.has(ex.id)) score += 18
     return { ex, score }
   })
   scored.sort((a, b) => b.score - a.score || a.ex.nameKo.localeCompare(b.ex.nameKo, 'ko'))
@@ -480,6 +513,7 @@ export function generateRoutines(list: Exercise[], profile: UserProfile): Planne
   const preferMachine =
     profile.environment === 'gym' &&
     (bmi.category === 'obese' || profile.goal === 'fat_loss' || profile.level === 'beginner')
+  const preferStretch = profile.goal === 'hypertrophy' || profile.level !== 'beginner'
   const useSupersets = profile.goal === 'fat_loss' || (profile.goal === 'hypertrophy' && profile.daysPerWeek >= 4)
 
   const envPool = list.filter((ex) => allowedByEnv(ex, profile.environment))
@@ -494,7 +528,7 @@ export function generateRoutines(list: Exercise[], profile: UserProfile): Planne
     const targets: Record<string, ExerciseTarget> = {}
 
     for (const slot of tpl.slots) {
-      const picked = pickForSlot(pool, slot, usedGlobal, usedToday, preferMachine)
+      const picked = pickForSlot(pool, slot, usedGlobal, usedToday, preferMachine, preferStretch)
       if (!picked) continue
       usedToday.add(picked.id)
       usedGlobal.add(picked.id)
@@ -519,4 +553,30 @@ export function generateRoutines(list: Exercise[], profile: UserProfile): Planne
       targets,
     }
   })
+}
+
+/** 부위별 주간 유효 세트 수 집계 (주근육 1.0 + 보조근육 0.5) */
+export function summarizeWeeklyVolume(
+  plans: PlannedRoutine[],
+  list: Exercise[],
+): { muscle: string; sets: number }[] {
+  const counts = new Map<string, number>()
+  for (const plan of plans) {
+    for (const id of plan.exerciseIds) {
+      const ex = list.find((e) => e.id === id)
+      const t = plan.targets[id]
+      if (!ex || !t) continue
+      for (const m of ex.muscles.primary) {
+        counts.set(m, (counts.get(m) ?? 0) + t.sets)
+      }
+      for (const m of ex.muscles.secondary ?? []) {
+        counts.set(m, (counts.get(m) ?? 0) + t.sets * 0.5)
+      }
+    }
+  }
+  return Array.from(counts.entries())
+    .map(([muscle, sets]) => ({ muscle, sets: Math.round(sets) }))
+    .filter((x) => x.sets > 0)
+    .sort((a, b) => b.sets - a.sets)
+    .slice(0, 6)
 }

@@ -162,6 +162,7 @@ export default function WorkoutLog() {
   const [restByEx, setRestByEx] = useState<Record<string, number>>({})
   const [restDraft, setRestDraft] = useState<Record<string, string>>({})
   const [supersetGroups, setSupersetGroups] = useState<Record<string, string>>({})
+  const [overloadHintByEx, setOverloadHintByEx] = useState<Record<string, string>>({})
   const [delOpen, setDelOpen] = useState(false)
   const cardRefs = useRef<Record<string, HTMLElement | null>>({})
   const beepedRef = useRef<number | null>(null)
@@ -329,6 +330,12 @@ export default function WorkoutLog() {
         .filter((s) => s.exerciseId === exId && (s.weightKg > 0 || s.reps > 0))
         .sort((a, b) => a.order - b.order)
       if (mine.length === 0) continue
+      if (mine.every((s) => s.done)) {
+        setOverloadHintByEx((m) => ({
+          ...m,
+          [exId]: '지난번 전 세트 완료 · +2.5kg 또는 +1~2회 점진적 과부하 추천',
+        }))
+      }
       return mine.map((s, i) => ({
         id: 0,
         workoutId: w.id,
@@ -911,6 +918,7 @@ export default function WorkoutLog() {
     setSaveName('')
     setRestDraft({})
     setSupersetGroups({})
+    setOverloadHintByEx({})
     nav('/history', { replace: true })
   }
 
@@ -1307,6 +1315,7 @@ export default function WorkoutLog() {
                     />
                     <span className="wl-rest__unit">초</span>
                   </div>
+                  {overloadHintByEx[id] && <p className="wl-overload">{overloadHintByEx[id]}</p>}
                   <div className="wl-sets">
                     {rows.map((row) => (
                       <div key={row.id} className={`wl-set ${row.done ? 'wl-set--done' : ''}`}>
