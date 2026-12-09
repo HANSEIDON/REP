@@ -112,9 +112,14 @@ export default function Home() {
           setProgress(null)
           return
         }
+        const done = d.sets.filter((s) => s.done).length
+        if (done === 0) {
+          setProgress(null)
+          return
+        }
         setProgress({
           name: w.routineName,
-          done: d.sets.filter((s) => s.done).length,
+          done,
           total: d.sets.length,
         })
       })
@@ -183,7 +188,7 @@ export default function Home() {
       )}
 
       <div className="home__ctas">
-        <Link to="/log" className="cta home__cta">
+        <Link to="/log?new=1" className="cta home__cta">
           루틴 만들기
         </Link>
         <Link to="/planner" className="home__planner-btn">

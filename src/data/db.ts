@@ -221,6 +221,24 @@ export async function getInProgressWorkout(): Promise<Workout | undefined> {
   return all.find((w) => w.endedAt == null)
 }
 
+/** 이전 미완료 워크아웃 정리: 완료 세트가 없으면 삭제, 있으면 종료 처리해 단일 활성 세션만 유지 */
+export async function cleanupStaleInProgressWorkouts(exceptId?: number): Promise<void> {
+  const all = await listWorkouts()
+  const stale = all.filter((w) => w.endedAt == null && w.id !== exceptId)
+  if (stale.length === 0) return
+  const setMap = await listSetsByWorkouts(stale.map((w) => w.id))
+  const now = Date.now()
+  for (const w of stale) {
+    const sets = setMap.get(w.id) ?? []
+    const hasDone = sets.some((s) => s.done)
+    if (!hasDone && !w.notes.trim()) {
+      await deleteWorkout(w.id)
+    } else {
+      await updateWorkout({ ...w, endedAt: now })
+    }
+  }
+}
+
 /* ---------------- sets ---------------- */
 
 export async function addSet(

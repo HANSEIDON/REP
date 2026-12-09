@@ -4,6 +4,8 @@ import { useExercises } from '../data/useExercises'
 import {
   addSet,
   addWorkout,
+  cleanupStaleInProgressWorkouts,
+  deleteWorkout,
   getInProgressWorkout,
   DEFAULT_REST_SECONDS,
   getProfile,
@@ -443,6 +445,7 @@ export default function WorkoutLog() {
         : {}),
     })
     setWorkout(w)
+    void cleanupStaleInProgressWorkouts(w.id)
     for (const exId of ids) {
       const pref = await prefillRows(exId, w.id)
       if (pref.length === 0) continue
@@ -569,12 +572,36 @@ export default function WorkoutLog() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [exState.status, params.get('routine')])
 
+  function resetSessionState() {
+    transition(IDLE_STATE)
+    setWorkout(null)
+    setExIds([])
+    setSetsByEx({})
+    setNotesByEx({})
+    setRoutine(null)
+    setActiveEx(null)
+    setInfoEx(null)
+    setSaveOpen(false)
+    setSaveName('')
+    setRestDraft({})
+    setSupersetGroups({})
+    setOverloadHintByEx({})
+  }
+
+  // ?new=1 (홈 "루틴 만들기"): 기존 미완료 세션과 분리해 빈 루틴 작성 화면으로 초기화
+  useEffect(() => {
+    if (pathname !== '/log' || params.get('new') !== '1') return
+    resetSessionState()
+    nav('/log', { replace: true })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname, params.get('new')])
+
   // 앱 재시작 후 마운트 시 진행 중이던 운동 자동 복원 (자동 네비게이션 없음 — keep-alive) StrictMode 이중 마운트 대비 ref 가드
   const sessionRestoreRef = useRef(false)
   useEffect(() => {
     if (sessionRestoreRef.current) return
     sessionRestoreRef.current = true
-    if (params.get('routine') || params.get('ex')) return
+    if (params.get('routine') || params.get('ex') || params.get('new')) return
     void getInProgressWorkout().then((w) => {
       if (!w || w.endedAt != null) return
       void getWorkoutWithSets(w.id).then((data) => {
@@ -902,23 +929,15 @@ export default function WorkoutLog() {
 
   async function finish() {
     if (workout) {
-      const w = { ...workout, endedAt: Date.now() }
-      await updateWorkout(w)
+      const hasDone = Object.values(setsByEx).flat().some((s) => s.done)
+      if (hasDone || workout.notes.trim() !== '') {
+        await updateWorkout({ ...workout, endedAt: Date.now() })
+      } else {
+        await deleteWorkout(workout.id)
+      }
     }
-    transition(IDLE_STATE)
-    // keep-alive 컴포넌트이므로 완료 후 세션 상태를 초기화해 다음 루틴/운동에 이전 운동이 섞이지 않게 한다
-    setWorkout(null)
-    setExIds([])
-    setSetsByEx({})
-    setNotesByEx({})
-    setRoutine(null)
-    setActiveEx(null)
-    setInfoEx(null)
-    setSaveOpen(false)
-    setSaveName('')
-    setRestDraft({})
-    setSupersetGroups({})
-    setOverloadHintByEx({})
+    await cleanupStaleInProgressWorkouts()
+    resetSessionState()
     nav('/history', { replace: true })
   }
 

@@ -335,6 +335,14 @@ describe('루틴 관리 (저장/수정/삭제)', () => {
     await waitFor(() => container.querySelector('.wl__title')?.textContent === 'Day B', 'Day B 로드')
     await flushCycles()
     expect(Array.from(container.querySelectorAll('.wl-card')).map((el) => el.getAttribute('data-ex-id'))).toEqual([ex[1].id])
+
+    // 홈에서 "루틴 만들기"(/log?new=1) 클릭 시 기존 루틴이 아니라 빈 화면으로 열려야 한다
+    act(() => {
+      window.location.hash = '#/log?new=1'
+    })
+    await waitFor(() => container.querySelector('.wl__title')?.textContent === '운동 루틴', '새 루틴 초기화')
+    await flushCycles()
+    expect(container.querySelectorAll('.wl-card')).toHaveLength(0)
     unmount()
   })
 })
