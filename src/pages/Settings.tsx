@@ -130,7 +130,7 @@ export default function Settings() {
       return
     }
     setBusy(true)
-    setMsg(null)
+    setMsg({ kind: 'ok', text: '업데이트를 확인하고 있습니다…' })
     try {
       const reg = await navigator.serviceWorker.getRegistration()
       if (!reg) {
@@ -158,6 +158,12 @@ export default function Settings() {
       setBusy(false)
     }
   }, [])
+
+  useEffect(() => {
+    if (!msg || busy) return
+    const t = window.setTimeout(() => setMsg(null), 3500)
+    return () => window.clearTimeout(t)
+  }, [msg, busy])
 
   if (!s) {
     return (
@@ -276,7 +282,7 @@ export default function Settings() {
             JSON 복원
           </button>
           <button type="button" className="btn--sm" disabled={busy} onClick={() => void checkUpdate()}>
-            업데이트 확인
+            {busy ? '확인 중…' : '업데이트 확인'}
           </button>
           <input
             ref={fileRef}
@@ -297,7 +303,16 @@ export default function Settings() {
         )}
       </section>
 
-      {msg && <p className={`state-msg${msg.kind === 'err' ? ' state-msg--err' : ''}`}>{msg.text}</p>}
+      {msg && (
+        <div
+          role="status"
+          aria-live="polite"
+          className={`settings-toast${msg.kind === 'err' ? ' settings-toast--err' : ''}`}
+          onClick={() => setMsg(null)}
+        >
+          {msg.text}
+        </div>
+      )}
     </div>
   )
 }

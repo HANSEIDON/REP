@@ -145,3 +145,36 @@
   gap: var(--sp-2);
   flex-wrap: wrap;
 }
+
+.settings-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--safe-bottom) + 76px);
+  transform: translateX(-50%);
+  z-index: 60;
+  max-width: min(420px, calc(100vw - 32px));
+  width: max-content;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--primary);
+  color: var(--fg);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: center;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  animation: settings-toast-in var(--dur-base) var(--ease-out);
+  cursor: pointer;
+}
+
+.settings-toast--err {
+  border-color: var(--destructive);
+  color: var(--destructive);
+}
+
+@keyframes settings-toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 10px);
+  }
+}
