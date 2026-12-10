@@ -19,6 +19,34 @@ export const MUSCLE_KO: Record<string, string> = {
   tibialis: '정강이',
   traps: '승모근',
   triceps: '삼두근',
+  upper_back: '등 상부',
+  chest_upper: '가슴 상부',
+  chest_lower: '가슴 하부',
+  shoulders_front: '전면 어깨',
+  shoulders_side: '측면 어깨',
+  shoulders_rear: '후면 어깨',
+}
+
+export const SUB_MUSCLE_FILTERS: Record<string, readonly { value: string; label: string }[]> = {
+  back: [
+    { value: 'upper_back', label: '등 상부' },
+    { value: 'lats', label: '광배근' },
+    { value: 'lower_back', label: '등 하부' },
+  ],
+  lats: [
+    { value: 'lats', label: '광배근' },
+    { value: 'upper_back', label: '등 상부' },
+    { value: 'lower_back', label: '등 하부' },
+  ],
+  chest: [
+    { value: 'chest_upper', label: '가슴 상부' },
+    { value: 'chest_lower', label: '가슴 중·하부' },
+  ],
+  shoulders: [
+    { value: 'shoulders_front', label: '전면' },
+    { value: 'shoulders_side', label: '측면' },
+    { value: 'shoulders_rear', label: '후면' },
+  ],
 }
 
 // 표시 순서: 주요 대근부터

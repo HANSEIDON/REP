@@ -9,13 +9,15 @@ import {
   type Exercise,
   type EquipGroup,
 } from '../data/exerciseRepo'
-import { MUSCLE_KO, MUSCLE_ORDER, EQUIP_GROUP_FILTERS } from '../data/labels'
+import { MUSCLE_KO, MUSCLE_ORDER, EQUIP_GROUP_FILTERS, SUB_MUSCLE_FILTERS } from '../data/labels'
+import { matchesSubMuscleFilter, resolveSubMuscles } from '../data/muscleTargeting'
 import './exercises.css'
 
 export default function Exercises() {
   const state = useExercises()
   const [query, setQuery] = useState('')
   const [muscle, setMuscle] = useState<string | null>(null)
+  const [subMuscle, setSubMuscle] = useState<string | null>(null)
   const [equipGroup, setEquipGroup] = useState<EquipGroup>('all')
 
   const list = state.status === 'ready' ? state.list : null
@@ -25,10 +27,15 @@ export default function Exercises() {
     let r = filterByEquipGroup(list, equipGroup)
     r = searchExercises(r, query)
     if (muscle) r = filterByMuscle(r, muscle)
+    if (subMuscle) r = r.filter((ex) => matchesSubMuscleFilter(ex, subMuscle))
     return r
-  }, [list, equipGroup, query, muscle])
+  }, [list, equipGroup, query, muscle, subMuscle])
 
-  const toggleMuscle = (m: string) => setMuscle((cur) => (cur === m ? null : m))
+  const toggleMuscle = (m: string) => {
+    setMuscle((cur) => (cur === m ? null : m))
+    setSubMuscle(null)
+  }
+  const subFilters = muscle ? SUB_MUSCLE_FILTERS[muscle] : undefined
 
   return (
     <div className="page">
@@ -78,6 +85,32 @@ export default function Exercises() {
         ))}
       </div>
 
+      {subFilters && (
+        <div className="chips chips--sub" role="listbox" aria-label="세부 부위 필터">
+          <button
+            type="button"
+            role="option"
+            aria-selected={subMuscle === null}
+            className={`chip chip--sm ${subMuscle === null ? 'chip--on' : ''}`}
+            onClick={() => setSubMuscle(null)}
+          >
+            전체
+          </button>
+          {subFilters.map((sf) => (
+            <button
+              key={sf.value}
+              type="button"
+              role="option"
+              aria-selected={subMuscle === sf.value}
+              className={`chip chip--sm ${subMuscle === sf.value ? 'chip--on' : ''}`}
+              onClick={() => setSubMuscle((cur) => (cur === sf.value ? null : sf.value))}
+            >
+              {sf.label}
+            </button>
+          ))}
+        </div>
+      )}
+
       {state.status === 'loading' && <p className="state-msg">로딩 중…</p>}
       {state.status === 'error' && (
         <p className="state-msg state-msg--err">운동 데이터를 불러올 수 없습니다. ({state.message})</p>
@@ -109,7 +142,7 @@ export default function Exercises() {
 }
 
 function ExerciseRow({ ex }: { ex: Exercise }) {
-  const primary = ex.muscles.primary[0]
+  const primary = resolveSubMuscles(ex).primary[0] ?? ex.muscles.primary[0]
   return (
     <li>
       <Link className="ex-row" to={`/exercise/${ex.id}`}>

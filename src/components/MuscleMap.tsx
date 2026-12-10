@@ -58,6 +58,16 @@ const SLUG_TO_REGIONS: Record<string, readonly MuscleId[]> = {
     'traps-lower-left', 'traps-lower-right',
   ],
   triceps: ['triceps-long-left', 'triceps-long-right', 'triceps-lateral-left', 'triceps-lateral-right'],
+  upper_back: [
+    'traps-mid-left', 'traps-mid-right',
+    'traps-lower-left', 'traps-lower-right',
+    'lats-upper-left', 'lats-upper-right',
+  ],
+  chest_upper: ['chest-upper-left', 'chest-upper-right'],
+  chest_lower: ['chest-lower-left', 'chest-lower-right'],
+  shoulders_front: ['shoulder-front-left', 'shoulder-front-right'],
+  shoulders_side: ['shoulder-side-left', 'shoulder-side-right'],
+  shoulders_rear: ['deltoid-rear-left', 'deltoid-rear-right'],
 }
 
 /** intensity 계단 — 10 = primary(액센트), 5 = secondary/also(그레이) */

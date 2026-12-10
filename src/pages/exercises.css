@@ -182,3 +182,13 @@
 .state-msg--err {
   color: var(--destructive);
 }
+
+.chips--sub {
+  margin-top: calc(var(--sp-1) * -1);
+}
+
+.chip--sm {
+  min-height: 34px;
+  padding: 0 var(--sp-3);
+  font-size: 13px;
+}

@@ -1,5 +1,6 @@
 // 운동 마스터 데이터 레이어 — 번들 JSON (IndexedDB가 아닌 로컬 에셋)
 // 이미지: /exercises/images/... (Workbox 런타임 캐시, 프리캐시 제외)
+import { resolveSubMuscles, type GripType } from './muscleTargeting'
 
 export interface ExerciseImages {
   start?: string
@@ -173,16 +174,18 @@ function actionFamily(ex: Exercise): string | null {
 }
 
 /**
- * 대체 운동: 역학적 패턴·동작 계열·분류·근육 일치도·기구 다양성을 종합 점수화해 추천.
+ * 대체 운동: 역학적 패턴·동작 계열·분류·세부 타겟 근육 일치도·기구 다양성을 종합 점수화해 추천.
  * 1) 근력 운동(compound/isolation) 대체 시 스트레칭/모빌리티 제외
- * 2) 첫 주근육(+120), 같은 movementPattern(+100), 같은 동작 계열(+90), 같은 category(+60), 주근육 일치(+25/개), 보조근육(+5/개), 각도(+20), 단측/양측(+8)
+ * 2) 세부 주타겟 일치(+130), 첫 주근육(+120), 같은 movementPattern(+100), 같은 동작 계열(+90), 같은 category(+60), 세부 주근육 공유(+45/개), 주근육 일치(+25/개), 보조근육(+5/개), 각도(+20), 단측/양측(+8)
  * 3) 상위 limit개 선택 시 동일 주력 기구만 쏠리지 않도록 최대 2개까지 다양성 우선 배분 후 부족분 채움
  */
-export function substitutesFor(list: Exercise[], ex: Exercise, limit = 6): Exercise[] {
+export function substitutesFor(list: Exercise[], ex: Exercise, limit = 6, grip?: GripType): Exercise[] {
   const primary = ex.muscles.primary
   if (primary.length === 0) return []
   const secondary = ex.muscles.secondary ?? []
   const main = primary[0]
+  const targetSub = resolveSubMuscles(ex, grip)
+  const subMain = targetSub.primary[0]
   const isStrength = ex.category === 'compound' || ex.category === 'isolation'
   const fam = actionFamily(ex)
   const isIncline = ex.id.includes('incline')
@@ -192,12 +195,18 @@ export function substitutesFor(list: Exercise[], ex: Exercise, limit = 6): Exerc
     .filter((s) => {
       if (s.id === ex.id) return false
       if (isStrength && (s.category === 'stretch' || s.category === 'mobility')) return false
-      return primary.some((m) => s.muscles.primary.includes(m))
+      if (primary.some((m) => s.muscles.primary.includes(m))) return true
+      const candSub = resolveSubMuscles(s)
+      return targetSub.primary.some((m) => candSub.primary.includes(m))
     })
     .map((s) => {
+      const candSub = resolveSubMuscles(s)
       const sharedPrimary = primary.filter((m) => s.muscles.primary.includes(m)).length
+      const sharedSubPrimary = targetSub.primary.filter((m) => candSub.primary.includes(m)).length
       const sharedSecondary = secondary.filter((m) => (s.muscles.secondary ?? []).includes(m)).length
-      let score = sharedPrimary * 25 + sharedSecondary * 5
+      let score = sharedPrimary * 25 + sharedSubPrimary * 45 + sharedSecondary * 5
+      if (subMain && candSub.primary[0] === subMain) score += 130
+      else if (subMain && candSub.primary.includes(subMain)) score += 40
       if (main && s.muscles.primary[0] === main) score += 120
       else if (main && s.muscles.primary.includes(main)) score += 30
       if (s.movementPattern === ex.movementPattern) score += 100

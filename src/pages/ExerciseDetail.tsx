@@ -12,6 +12,13 @@ import {
 import { tipsForPattern } from '../data/howto'
 import { MuscleMap } from '../components/MuscleMap'
 import { isFavorite, toggleFavorite } from '../data/db'
+import {
+  detectAvailableGrips,
+  GRIP_LABELS,
+  gripLinkedExerciseId,
+  resolveSubMuscles,
+  type GripType,
+} from '../data/muscleTargeting'
 import './exercise-detail.css'
 
 export default function ExerciseDetail() {
@@ -61,11 +68,16 @@ export default function ExerciseDetail() {
 }
 
 function DetailBody({ ex, list, onLog }: { ex: Exercise; list: Exercise[]; onLog: () => void }) {
+  const gripCfg = detectAvailableGrips(ex)
   const [fav, setFav] = useState(false)
   const [showEnd, setShowEnd] = useState(false)
   const [paused, setPaused] = useState(false)
   const [imgErr, setImgErr] = useState(false)
-  const hasMotion = Boolean(ex.images.end)
+  const [grip, setGrip] = useState<GripType | undefined>(() => gripCfg?.defaultGrip)
+
+  const linkedId = grip ? gripLinkedExerciseId(ex, grip) : null
+  const visualEx = (linkedId && getExercise(list, linkedId)) || ex
+  const hasMotion = Boolean(visualEx.images.end)
 
   useEffect(() => {
     isFavorite(ex.id).then(setFav)
@@ -77,12 +89,13 @@ function DetailBody({ ex, list, onLog }: { ex: Exercise; list: Exercise[]; onLog
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const t = window.setInterval(() => setShowEnd((v) => !v), 1250)
     return () => window.clearInterval(t)
-  }, [hasMotion, paused, ex.id])
+  }, [hasMotion, paused, visualEx.id])
 
-  const primary = ex.muscles.primary.map((m) => MUSCLE_KO[m] ?? m)
-  const secondary = ex.muscles.secondary.map((m) => MUSCLE_KO[m] ?? m)
+  const subMuscles = resolveSubMuscles(ex, grip)
+  const primary = subMuscles.primary.map((m) => MUSCLE_KO[m] ?? m)
+  const secondary = subMuscles.secondary.map((m) => MUSCLE_KO[m] ?? m)
   const tips = tipsForPattern(ex.movementPattern)
-  const alts = substitutesFor(list, ex, 6)
+  const alts = substitutesFor(list, ex, 6, grip)
 
   return (
     <>
@@ -99,16 +112,16 @@ function DetailBody({ ex, list, onLog }: { ex: Exercise; list: Exercise[]; onLog
       >
         <img
           className="ed-media__img"
-          src={exerciseThumb(ex)}
+          src={exerciseThumb(visualEx)}
           alt={ex.nameKo}
           width={320}
           height={240}
           onError={() => setImgErr(true)}
         />
-        {ex.images.end && (
+        {visualEx.images.end && (
           <img
             className={`ed-media__img ed-media__img--end ${showEnd ? 'is-on' : ''}`}
-            src={ex.images.end}
+            src={visualEx.images.end}
             alt=""
             width={320}
             height={240}
@@ -143,6 +156,29 @@ function DetailBody({ ex, list, onLog }: { ex: Exercise; list: Exercise[]; onLog
       <button type="button" className="cta ed-cta" onClick={onLog}>
         운동 시작
       </button>
+
+      {gripCfg && (
+        <section className="ed-sec" aria-label="그립 선택">
+          <h2 className="ed-sec__title">그립 · 타겟 전환</h2>
+          <div className="ed-grips" role="radiogroup" aria-label="그립 선택">
+            {gripCfg.grips.map((g) => (
+              <button
+                key={g}
+                type="button"
+                role="radio"
+                aria-checked={grip === g}
+                className={`ed-grip${grip === g ? ' is-on' : ''}`}
+                onClick={() => {
+                  setImgErr(false)
+                  setGrip(g)
+                }}
+              >
+                {GRIP_LABELS[g]}
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
 
       <div className="ed-body">
         <section className="ed-sec" aria-label="정보">
@@ -179,8 +215,8 @@ function DetailBody({ ex, list, onLog }: { ex: Exercise; list: Exercise[]; onLog
         <section className="ed-sec" aria-label="근육">
             <h2 className="ed-sec__title">근육</h2>
             <MuscleMap
-              primary={ex.muscles.primary}
-              secondary={ex.muscles.secondary}
+              primary={subMuscles.primary}
+              secondary={subMuscles.secondary}
               alsoTargets={ex.muscles.alsoTargets}
             />
           </section>
