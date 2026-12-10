@@ -1543,7 +1543,13 @@ export default function WorkoutLog() {
       )}
 
       {!saveOpen && addSection}
-      {sheetExercise && <ExerciseSheet exercise={sheetExercise} onClose={() => setInfoEx(null)} />}
+      {sheetExercise && (
+        <ExerciseSheet
+          exercise={sheetExercise}
+          exercises={list}
+          onClose={() => setInfoEx(null)}
+        />
+      )}
     </div>
   )
 }

@@ -1511,3 +1511,44 @@
   font-size: 12px;
   font-weight: 600;
 }
+
+.ex-sheet__grips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: var(--sp-3);
+}
+
+.ex-sheet__grip {
+  min-height: 34px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--fg-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    transform 140ms var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out);
+}
+
+.ex-sheet__grip:active {
+  transform: scale(0.95);
+}
+
+.ex-sheet__grip.is-on {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 14%, var(--bg));
+  color: var(--primary-text);
+  font-weight: 700;
+}
+
+.ex-sheet__map {
+  margin: var(--sp-3) 0;
+  padding: var(--sp-2) 0;
+}

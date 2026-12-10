@@ -2,12 +2,21 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { flushSync } from 'react-dom'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import type { Exercise } from '../data/exerciseRepo'
-import { exerciseThumb } from '../data/exerciseRepo'
+import { exerciseThumb, getExercise } from '../data/exerciseRepo'
 import { patternLabel, tipsForPattern } from '../data/howto'
 import { LEVEL_KO, MUSCLE_KO } from '../data/labels'
+import { MuscleMap } from '../components/MuscleMap'
+import {
+  detectAvailableGrips,
+  GRIP_LABELS,
+  gripLinkedExerciseId,
+  resolveSubMuscles,
+  type GripType,
+} from '../data/muscleTargeting'
 
 type Props = {
   exercise: Exercise
+  exercises?: Exercise[]
   onClose: () => void
 }
 
@@ -15,7 +24,7 @@ type Snap = 'expanded' | 'collapsed'
 
 type Sample = { t: number; y: number }
 
-export default function ExerciseSheet({ exercise, onClose }: Props) {
+export default function ExerciseSheet({ exercise, exercises = [], onClose }: Props) {
   const panelRef = useRef<HTMLDivElement>(null)
   const bodyRef = useRef<HTMLDivElement>(null)
   const [ready, setReady] = useState(false)
@@ -38,9 +47,8 @@ export default function ExerciseSheet({ exercise, onClose }: Props) {
 
   const measure = useCallback(() => {
     const vh = window.innerHeight
-    const expandedH = Math.round(vh * 0.92)
-    const natural = bodyRef.current?.scrollHeight ?? 0
-    const collapsedH = Math.max(240, Math.min(natural, Math.round(vh * 0.6)))
+    const expandedH = Math.round(vh * 0.94)
+    const collapsedH = Math.round(vh * 0.78)
     geoRef.current = { expandedH, collapsedH }
     return { expandedH, collapsedH }
   }, [])
@@ -176,20 +184,27 @@ export default function ExerciseSheet({ exercise, onClose }: Props) {
     onPointerCancel: onPointerEnd,
   }
 
+  const gripCfg = detectAvailableGrips(exercise)
+  const [grip, setGrip] = useState<GripType | undefined>(() => gripCfg?.defaultGrip)
   const [showEnd, setShowEnd] = useState(false)
+
+  const linkedId = grip ? gripLinkedExerciseId(exercise, grip) : null
+  const visualEx = (linkedId && getExercise(exercises, linkedId)) || exercise
+
   // 운동 탭(ExerciseDetail)과 동일한 start/end 교차 로직 재사용
   useEffect(() => {
-    if (!exercise.images.end) return
+    if (!visualEx.images.end) return
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const t = window.setInterval(() => setShowEnd((v) => !v), 1250)
     return () => window.clearInterval(t)
-  }, [exercise.images.end, exercise.id])
+  }, [visualEx.images.end, visualEx.id])
 
-  const thumb = exerciseThumb(exercise)
+  const thumb = exerciseThumb(visualEx)
   const pattern = patternLabel(exercise.movementPattern)
   const tips = tipsForPattern(exercise.movementPattern)
-  const primary = exercise.muscles.primary.map((m) => MUSCLE_KO[m] ?? m).join(', ')
-  const secondary = exercise.muscles.secondary.map((m) => MUSCLE_KO[m] ?? m).join(', ')
+  const subMuscles = resolveSubMuscles(exercise, grip)
+  const primary = subMuscles.primary.map((m) => MUSCLE_KO[m] ?? m).join(', ')
+  const secondary = subMuscles.secondary.map((m) => MUSCLE_KO[m] ?? m).join(', ')
 
   return (
     <div className="ex-sheet">
@@ -214,10 +229,10 @@ export default function ExerciseSheet({ exercise, onClose }: Props) {
               {(exercise.nameKo || exercise.name).trim().charAt(0)}
             </span>
           )}
-          {exercise.images.end && (
+          {visualEx.images.end && (
             <img
               className={`ex-sheet__media-img ex-sheet__media-img--end ${showEnd ? 'is-on' : ''}`}
-              src={exercise.images.end}
+              src={visualEx.images.end}
               alt=""
             />
           )}
@@ -232,6 +247,22 @@ export default function ExerciseSheet({ exercise, onClose }: Props) {
           </div>
         </div>
         <div className="ex-sheet__body" ref={bodyRef}>
+          {gripCfg && (
+            <div className="ex-sheet__grips" role="radiogroup" aria-label="그립 선택">
+              {gripCfg.grips.map((g) => (
+                <button
+                  key={g}
+                  type="button"
+                  role="radio"
+                  aria-checked={grip === g}
+                  className={`ex-sheet__grip${grip === g ? ' is-on' : ''}`}
+                  onClick={() => setGrip(g)}
+                >
+                  {GRIP_LABELS[g]}
+                </button>
+              ))}
+            </div>
+          )}
           <dl className="ex-sheet__rows">
             <div className="ex-sheet__row">
               <dt>패턴</dt>
@@ -258,6 +289,13 @@ export default function ExerciseSheet({ exercise, onClose }: Props) {
               </div>
             )}
           </dl>
+          <div className="ex-sheet__map">
+            <MuscleMap
+              primary={subMuscles.primary}
+              secondary={subMuscles.secondary}
+              alsoTargets={exercise.muscles.alsoTargets}
+            />
+          </div>
           <section className="ex-sheet__tips">
             <h3>{pattern} · 수행 팁</h3>
             <ol>
