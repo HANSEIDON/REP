@@ -68,26 +68,57 @@ interface SetRow {
   doneAt: number | null
 }
 
+let sharedAudioCtx: AudioContext | null = null
+
+function getAudioCtx(): AudioContext | null {
+  try {
+    if (sharedAudioCtx && sharedAudioCtx.state !== 'closed') return sharedAudioCtx
+    const Ctx =
+      window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+    if (!Ctx) return null
+    sharedAudioCtx = new Ctx()
+    return sharedAudioCtx
+  } catch {
+    return null
+  }
+}
+
+/** iOS Safari/PWA 오디오 잠금 해제 — 반드시 사용자 탭(제스처) 동기 호출 내에서 실행 */
+function unlockAudio() {
+  try {
+    const ctx = getAudioCtx()
+    if (!ctx) return
+    if (ctx.state === 'suspended') void ctx.resume()
+    const buf = ctx.createBuffer(1, 1, 22050)
+    const src = ctx.createBufferSource()
+    src.buffer = buf
+    src.connect(ctx.destination)
+    src.start(0)
+  } catch {
+    /* ignore */
+  }
+}
+
 function beep(times: number) {
   try {
-    const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
-    if (!Ctx) return
-    const ctx = new Ctx()
-    const t0 = ctx.currentTime
+    const ctx = getAudioCtx()
+    if (!ctx) return
+    if (ctx.state === 'suspended') void ctx.resume()
+    const t0 = ctx.currentTime + 0.02
     for (let i = 0; i < times; i++) {
       const osc = ctx.createOscillator()
       const gain = ctx.createGain()
-      osc.type = 'square'
+      osc.type = 'triangle'
       osc.frequency.value = 880
-      const t = t0 + i * 0.35
+      const t = t0 + i * 0.32
       gain.gain.setValueAtTime(0.0001, t)
-      gain.gain.exponentialRampToValueAtTime(0.3, t + 0.02)
-      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.28)
+      gain.gain.exponentialRampToValueAtTime(0.35, t + 0.02)
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.26)
       osc.connect(gain).connect(ctx.destination)
       osc.start(t)
-      osc.stop(t + 0.3)
+      osc.stop(t + 0.28)
     }
-    window.setTimeout(() => void ctx.close(), 1500)
+    if (navigator.vibrate) navigator.vibrate([160, 90, 160])
   } catch {
     /* no audio available */
   }
@@ -277,7 +308,8 @@ export default function WorkoutLog() {
   useEffect(() => {
     if (timer.endTime == null) return
     setNow(Date.now())
-    const t = window.setTimeout(() => setNow(Date.now()), Math.max(0, timer.endTime - Date.now()))
+    const delay = Math.max(0, timer.endTime - Date.now()) + 30
+    const t = window.setTimeout(() => setNow(Date.now()), delay)
     return () => window.clearTimeout(t)
   }, [timer])
 
@@ -286,6 +318,7 @@ export default function WorkoutLog() {
   // RestTimer 액션 → 기존 transition 경로 그대로 사용
   const handleTimerAction = useCallback(
     (action: 'restart' | 'close' | 'minus15' | 'pauseResume' | 'plus15' | 'stop') => {
+      unlockAudio()
       if (action === 'restart') {
         void getRestSeconds(activeEx ?? undefined).then((rest) => transition(start(rest, Date.now())))
       } else if (action === 'close' || action === 'stop') {
@@ -753,6 +786,7 @@ export default function WorkoutLog() {
   }
 
   async function toggleDone(exId: string, row: SetRow) {
+    if (!row.done) unlockAudio()
     const t = Date.now()
     const next = { ...row, done: !row.done, doneAt: row.done ? null : t }
     await updateSet(next)
