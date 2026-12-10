@@ -56,8 +56,8 @@ export default function ExerciseSheet({ exercise, exercises = [], onClose }: Pro
   const applySnap = useCallback((g: { expandedH: number; collapsedH: number }, s: Snap) => {
     snapRef.current = s
     const ty = s === 'expanded' ? 0 : g.expandedH - g.collapsedH
-    tyRef.current = ty // ref가 transform의 진실 출처 — 반드시 동기화 (첫 드래그 startTy가 stale해지면 순간이동)
-    setHeight(s === 'expanded' ? g.expandedH : g.collapsedH)
+    tyRef.current = ty
+    setHeight(g.expandedH)
     if (panelRef.current) panelRef.current.style.transform = `translate3d(0, ${ty}px, 0)`
   }, [])
 
@@ -66,10 +66,15 @@ export default function ExerciseSheet({ exercise, exercises = [], onClose }: Pro
     applySnap(geoRef.current, 'expanded')
   }, [applySnap])
 
+  const [closing, setClosing] = useState(false)
+
   const close = useCallback(() => {
     if (closingRef.current) return
     closingRef.current = true
-    flushSync(() => setDragging(false))
+    flushSync(() => {
+      setDragging(false)
+      setClosing(true)
+    })
     tyRef.current = geoRef.current.expandedH + 16
     if (panelRef.current) panelRef.current.style.transform = `translate3d(0, ${geoRef.current.expandedH + 16}px, 0)`
     closeTimerRef.current = window.setTimeout(onClose, 340)
@@ -78,7 +83,7 @@ export default function ExerciseSheet({ exercise, exercises = [], onClose }: Pro
   // enter animation + body scroll lock + resize tracking + focus restore
   useLayoutEffect(() => {
     const g = measure()
-    setHeight(g.collapsedH)
+    setHeight(g.expandedH)
     tyRef.current = g.expandedH + 16
     setTransform(g.expandedH + 16)
 
@@ -87,27 +92,31 @@ export default function ExerciseSheet({ exercise, exercises = [], onClose }: Pro
     const prevFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
     panelRef.current?.focus({ preventScroll: true })
 
-    const raf = requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        setReady(true)
-        applySnap(g, 'collapsed')
+    let raf2 = 0
+    const raf1 = requestAnimationFrame(() => {
+      // 먼저 ready=true로 transition을 활성화하고, 다음 프레임에 목표 위치로 슬라이드
+      setReady(true)
+      raf2 = requestAnimationFrame(() => {
+        if (!closingRef.current) applySnap(g, 'collapsed')
       })
     })
 
     const ro = new ResizeObserver(() => {
-      if (closingRef.current || dragRef.current.samples.length > 0) return
+      if (closingRef.current || dragRef.current.samples.length > 0 || !ready) return
       const ng = measure()
       applySnap(ng, snapRef.current)
     })
     if (bodyRef.current) ro.observe(bodyRef.current)
 
     return () => {
-      cancelAnimationFrame(raf)
+      cancelAnimationFrame(raf1)
+      cancelAnimationFrame(raf2)
       ro.disconnect()
       document.body.style.overflow = prevOverflow
       window.clearTimeout(closeTimerRef.current)
       prevFocus?.focus({ preventScroll: true })
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [measure, applySnap])
 
   useEffect(() => {
@@ -208,7 +217,12 @@ export default function ExerciseSheet({ exercise, exercises = [], onClose }: Pro
 
   return (
     <div className="ex-sheet">
-      <button type="button" className="ex-sheet__backdrop" aria-label="운동 정보 닫기" onClick={close} />
+      <button
+        type="button"
+        className={`ex-sheet__backdrop${ready && !closing ? ' is-on' : ''}`}
+        aria-label="운동 정보 닫기"
+        onClick={close}
+      />
       <div
         ref={panelRef}
         className={'ex-sheet__panel' + (ready && !dragging ? '' : ' ex-sheet__panel--dragging')}
