@@ -1248,17 +1248,13 @@
 
 .ex-sheet__media {
   position: relative;
-  flex: none;
   width: 100%;
   aspect-ratio: 4 / 3;
-  max-height: 34vh;
+  max-height: 210px;
+  border-radius: var(--r-m);
+  margin-bottom: var(--sp-3);
   overflow: hidden;
   background: var(--bg);
-  cursor: pointer;
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-tap-highlight-color: transparent;
 }
 
 .ex-sheet__media-img {
@@ -1296,7 +1292,8 @@
   display: flex;
   align-items: center;
   gap: var(--sp-3);
-  padding: 6px var(--sp-4) 10px;
+  padding: 0 0 var(--sp-3);
+  margin-bottom: var(--sp-3);
   border-bottom: 1px solid var(--line);
 }
 
